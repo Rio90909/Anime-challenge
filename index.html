@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <!-- Website Title -->
 <title>Aniclipse</title>
@@ -368,6 +368,7 @@
                 <div id="trend-tabs" class="scrollable-tabs-container">
                     <button class="trend-tab-btn active" data-trend="trending">Trending Now</button>
                     <button class="trend-tab-btn" data-trend="airing">Currently Airing</button>
+                    <button class="trend-tab-btn" data-trend="dub-only">Dub-Only</button>
                     <button class="trend-tab-btn" data-trend="highest-rated">Highest Rated</button>
                     <button class="trend-tab-btn" data-trend="anticipated">Most Anticipated</button>
                 </div>
@@ -410,6 +411,25 @@
                     <button class="tag-tab-btn" data-tag="Survival">Survival</button>
                 </div>
 
+                <div id="dub-only-panel" class="hidden">
+                    <p style="color: var(--text-secondary); font-size: 13px;">Verified dub editions only. Exact episode boundaries, no guessing. Pakistan availability unknown unless stated.</p>
+                    <div class="scrollable-tabs-container" id="dub-lang-tabs">
+                        <button class="trend-tab-btn active" data-dub-lang="English">English</button>
+                        <button class="trend-tab-btn" data-dub-lang="French">French</button>
+                        <button class="trend-tab-btn" data-dub-lang="Hindi">Hindi</button>
+                    </div>
+                    <div class="scrollable-tabs-container" id="dub-kind-tabs">
+                        <button class="trend-tab-btn active" data-dub-kind="all">Any</button>
+                        <button class="trend-tab-btn" data-dub-kind="series">Series</button>
+                        <button class="trend-tab-btn" data-dub-kind="movies">Movies</button>
+                    </div>
+                    <label style="font-size:13px;">Next episode <input id="dub-next-episode" type="number" min="1" placeholder="e.g. 37" style="width:90px;"></label>
+                    <div id="dub-only-grid" class="schedule-grid"></div>
+                    <div style="display:flex;gap:10px;margin-top:14px;">
+                        <button id="dub-back-btn" class="add-btn" type="button">BACK</button>
+                        <button id="dub-next-btn" class="add-btn" type="button">NEXT</button>
+                    </div>
+                </div>
                 <div id="trend-content">
                     <div id="trend-loading" class="empty-state-message">Loading live trends...</div>
                     <div id="trend-grid" class="schedule-grid hidden"></div>
@@ -704,6 +724,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 
+    <script src="aniclipse-core.js"></script>
     <script src="script.js"></script>
+    <script src="dub-only.js"></script>
 </body>
 </html>

@@ -79,6 +79,17 @@ function registerAnimeForDetails(anime) {
     }
 }
 
+// Namespace-safe identity (fix 2026-12-31): bare numbers never join
+// across sources; ambiguous/manual-unresolved never merge by title.
+function animeIdentityKey(item) {
+    if (window.AniclipseCore) return window.AniclipseCore.identityKey(item);
+    if (!item) return 'unresolved:';
+    if (item.own_id || item.aniclipse_id) return 'own:' + (item.own_id || item.aniclipse_id);
+    if (item.local_id) return 'local:' + item.local_id;
+    if (item.mal_id !== null && item.mal_id !== undefined) return (item.source || 'kitsu') + ':' + item.mal_id;
+    return 'unresolved:' + String(item.title || '').trim().toLowerCase() + '|' + (item.year || '');
+}
+function isBlockedAnime(item) { return !!(window.AniclipseCore && window.AniclipseCore.isBlocked(item)); }
 function stripHtmlTags(text) {
     return (text || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').trim();
 }
@@ -177,6 +188,7 @@ function normalizeAniListResponse(pageData) {
 
         const anime = {
             mal_id: m.id,
+            anilist_id: m.id,
             title: title,
             titles: titles,
             genres: (m.genres || []).map(name => ({ name: name })),
@@ -493,7 +505,7 @@ let challengeData = {
     unlockedAchievements: [], 
     backlog: [],
     challengeStart: todayDateString, 
-    challengeEnd: '2026-12-31'
+    challengeEnd: (new Date().getFullYear()) + '-12-31'
 };
 
 let anipaceData = {
@@ -623,7 +635,7 @@ const achievements = [
     { id: 'diverse_tastes', title: 'Diverse Tastes', description: 'Watch anime from 10 different genres.', category: 'special', icon: '🌈', color: '#F472B6', xp: 250, rank: 'Novice', target: 10, check: (data) => new Set(data.allAnime.map(a => !a.isManual ? (a.genres || [])[0]?.name : null).filter(Boolean)).size >= 10 },
     { id: 'high_scorer', title: 'High Scorer', description: 'Rate 10 anime with 9 or higher.', category: 'special', icon: '⭐', color: '#FACC15', xp: 500, rank: 'Veteran', target: 10, check: (data) => data.allAnime.filter(a => a.user_score >= 9).length >= 10 },
     { id: 'consistent_rater', title: 'Consistent Rater', description: 'Rate 20 different anime.', category: 'special', icon: '📝', color: '#60A5FA', xp: 500, rank: 'Expert', target: 20, check: (data) => data.allAnime.filter(a => a.user_score && a.user_score > 0).length >= 20 },
-    { id: 'marathon_runner', title: 'Marathon Runner', description: 'Log 10+ episodes in a single day with AniPace.', category: 'special', icon: '🏅', color: '#F97316', xp: 250, rank: 'Apprentice', target: 10, check: (data) => anipaceData.history.some(h => h.episodes >= 10) },
+    { id: 'marathon_runner', title: 'Marathon Runner', description: 'Log 10+ episodes in a single day with AniPace.', category: 'special', icon: '🏅', color: '#F97316', xp: 250, rank: 'Apprentice', target: 10, check: (data) => window.AniclipseCore ? window.AniclipseCore.bestDayEpisodes(anipaceData.history) >= 10 : anipaceData.history.some(h => h.episodes >= 10) },
     { id: 'speed_demon', title: 'Speed Demon', description: 'Watch at 2.0x playback speed or higher.', category: 'special', icon: '⚡', color: '#FACC15', xp: 100, rank: 'Apprentice', target: 2, check: (data) => anipaceData.playbackSpeed >= 2.0 },
     { id: 'weekend_warrior', title: 'Weekend Warrior', description: 'Log anime on 10 different weekends.', category: 'special', icon: '🛋️', color: '#A78BFA', xp: 500, rank: 'Expert', target: 10, check: (data) => Object.keys(data.days).filter(date => {
         const day = new Date(date).getDay();
@@ -642,7 +654,7 @@ const achievements = [
         const daysPerAnime = {};
         Object.keys(data.days).forEach(date => {
             (data.days[date].watched || []).forEach(a => {
-                const key = a.isManual ? a.title.toLowerCase().trim() : a.mal_id;
+                const key = animeIdentityKey(a);
                 if (!daysPerAnime[key]) daysPerAnime[key] = new Set();
                 daysPerAnime[key].add(date);
             });
@@ -694,7 +706,7 @@ function getAchievementProgress(ach, data) {
     } else if (ach.id === 'consistent_rater') {
         current = allAnime.filter(a => a.user_score && a.user_score > 0).length;
     } else if (ach.id === 'marathon_runner') {
-        current = anipaceData.history ? Math.max(0, ...anipaceData.history.map(h => h.episodes || 0)) : 0;
+        current = window.AniclipseCore ? window.AniclipseCore.bestDayEpisodes(anipaceData.history) : 0;
     } else if (ach.id === 'speed_demon') {
         current = anipaceData.playbackSpeed || 1.0;
         text = `${current.toFixed(2)}x / 2.00x`;
@@ -716,7 +728,7 @@ function getAchievementProgress(ach, data) {
         const daysPerAnime = {};
         Object.keys(days).forEach(date => {
             (days[date].watched || []).forEach(a => {
-                const key = a.isManual ? a.title.toLowerCase().trim() : a.mal_id;
+                const key = animeIdentityKey(a);
                 if (!daysPerAnime[key]) daysPerAnime[key] = new Set();
                 daysPerAnime[key].add(date);
             });
@@ -829,7 +841,7 @@ function exportBackupData() {
             version: 1,
             exportedAt: new Date().toISOString(),
             storageKeys: { challengeData: STORAGE_KEY, anipaceData: ANIPACE_STORAGE_KEY },
-            challengeData: JSON.parse(JSON.stringify(challengeData)),
+            challengeData: window.AniclipseCore ? window.AniclipseCore.scrubExport({ challengeData }).challengeData : JSON.parse(JSON.stringify(challengeData)),
             anipaceData: JSON.parse(JSON.stringify(anipaceData))
         };
         const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -863,6 +875,7 @@ function isPlainObject(value) {
 // { ok: false, error: '<reason>' }. Pure function — no data is read or
 // changed here, so it is safe to call before any restore step.
 function validateBackupFile(parsed) {
+    if (window.AniclipseCore) return window.AniclipseCore.validateBackup(parsed, 1);
     if (!isPlainObject(parsed)) return { ok: false, error: 'That file is not a valid Aniclipse backup.' };
     if (parsed.app !== undefined && parsed.app !== 'Aniclipse') return { ok: false, error: 'That file is not an Aniclipse backup.' };
     const hasChallenge = isPlainObject(parsed.challengeData);
@@ -922,6 +935,8 @@ function restoreBackupData(parsed) {
             if (currentAnipace) localStorage.setItem(PRE_RESTORE_ANIPACE_KEY, currentAnipace);
         } catch (err) {
             console.error('Could not save pre-restore safety copy:', err);
+            showNotification('Restore stopped: safety copy could not be saved. Nothing was changed.', 'error');
+            return;
         }
         // Assign into the live objects (keeps their references, like the
         // Firebase login merge does), then save through the normal path so
@@ -931,14 +946,15 @@ function restoreBackupData(parsed) {
         // the restore to the cloud first means the next pull reads the
         // restored data back. Logged out, saveData() is local-only and
         // the reload below is enough.
-        if (isPlainObject(parsed.challengeData)) {
-            Object.assign(challengeData, parsed.challengeData);
-            saveData();
-        }
-        if (isPlainObject(parsed.anipaceData)) {
-            Object.assign(anipaceData, parsed.anipaceData);
-            saveAniPaceData();
-        }
+        // Staged replace: partial backup replaces only its own half,
+        // stale fields from the old object never survive a restore.
+        const staged = window.AniclipseCore
+            ? window.AniclipseCore.stageRestore(parsed, { challengeData, anipaceData })
+            : { ok: true, challengeData: parsed.challengeData || challengeData, anipaceData: parsed.anipaceData || anipaceData, replacedChallenge: !!parsed.challengeData, replacedAnipace: !!parsed.anipaceData };
+        if (!staged.ok) { showNotification(staged.error + ' Nothing was changed.', 'error'); return; }
+        if (staged.replacedChallenge) { challengeData = staged.challengeData; window.challengeData = challengeData; saveData(); }
+        if (staged.replacedAnipace) { anipaceData = staged.anipaceData; saveAniPaceData(); }
+        try { localStorage.setItem('aniclipse_last_backup_at', new Date().toISOString()); } catch (_) {}
         showNotification('Backup restored — reloading…', 'success');
         setTimeout(() => location.reload(), 900);
     } catch (err) {
@@ -949,28 +965,31 @@ function restoreBackupData(parsed) {
 
 function loadChallengeData() {
     const localData = localStorage.getItem(STORAGE_KEY);
-    const saved = localData ? JSON.parse(localData) : {};
-    
+    let saved = {};
+    if (localData) {
+        try { saved = JSON.parse(localData) || {}; }
+        catch (e) {
+            // Preserve corrupt raw bytes for recovery; start clean locally.
+            try { localStorage.setItem(STORAGE_KEY + '_corrupt_backup', localData); } catch (_) {}
+            saved = {};
+        }
+    }
     const merged = { ...challengeData, ...saved };
-    
+    // Single-day (start == end) is valid; historical windows preserved.
+    // Only inverted/corrupt windows repaired, end = Dec 31 of start year.
+    if (window.AniclipseCore) {
+        const fixed = window.AniclipseCore.repairChallengeWindow(merged.challengeStart, merged.challengeEnd, todayDateString);
+        merged.challengeStart = fixed.challengeStart;
+        merged.challengeEnd = fixed.challengeEnd;
+    }
     startDate = parseLocalDate(merged.challengeStart);
     endDate = parseLocalDate(merged.challengeEnd);
-    
-    if (startDate.getTime() >= endDate.getTime()) {
-        merged.challengeStart = todayDateString;
-        merged.challengeEnd = '2026-12-31';
-        startDate = parseLocalDate(merged.challengeStart);
-        endDate = parseLocalDate(merged.challengeEnd);
-        console.warn("Challenge dates were invalid and reset to defaults.");
-    }
-
     return merged;
 }
 
 function loadAniPaceData() {
     const localData = localStorage.getItem(ANIPACE_STORAGE_KEY);
-    const saved = localData ? JSON.parse(localData) : {};
-    
+    let saved = {}; if (localData) { try { saved = JSON.parse(localData) || {}; } catch (e) { try { localStorage.setItem(ANIPACE_STORAGE_KEY + '_corrupt_backup', localData); } catch (_) {} } }
     const todayKey = getLocalDateString(new Date());
     const merged = { ...anipaceData, ...saved };
     
@@ -1000,7 +1019,7 @@ function getEnglishTitle(anime) {
 // strict letter-by-letter match). All title variants (English and
 // romaji) are searched.
 function normalizeSearchText(text) {
-    return (text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    return window.AniclipseCore ? window.AniclipseCore.normalizeSearch(text) : (text || '').toLowerCase().trim();
 }
 
 function animeSearchText(anime) {
@@ -1049,7 +1068,7 @@ function getChallengeAnime() {
     const dailyWatchedAnime = Object.values(challengeData.days).flatMap(day => day.watched || []);
     const uniqueMap = new Map();
     dailyWatchedAnime.forEach(item => {
-        const key = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+        const key = animeIdentityKey(item);
         if (!uniqueMap.has(key)) {
             uniqueMap.set(key, item);
         }
@@ -1074,14 +1093,10 @@ function isDuplicateAnime(anime) {
     const matches = (item) => {
         if (!item) return false;
         if (item.isManual || anime.isManual) {
-            return !!(item.title && anime.title && item.title.toLowerCase().trim() === anime.title.toLowerCase().trim());
+            return animeIdentityKey(item) === animeIdentityKey(anime) && !animeIdentityKey(item).startsWith('unresolved:');
         }
-        if ((item.source || 'kitsu') === (anime.source || 'kitsu') && item.mal_id === anime.mal_id) return true;
-        const itemKeys = animeTitleKeys(item);
-        for (const k of titleKeys) {
-            if (itemKeys.has(k)) return true;
-        }
-        return false;
+        // Same title alone is NOT a duplicate (remakes/seasons share titles).
+        return animeIdentityKey(item) === animeIdentityKey(anime) && !animeIdentityKey(item).startsWith('unresolved:');
     };
 
     // Check in challenge days
@@ -1093,19 +1108,19 @@ function isDuplicateAnime(anime) {
 }
 
 function getAnimeTrackedStatus(anime) {
-    const key = anime.isManual ? anime.title.toLowerCase().trim() : anime.mal_id;
+    const key = animeIdentityKey(anime);
 
     // Check in challenge days
     const dailyWatchedAnime = Object.values(challengeData.days).flatMap(day => day.watched || []);
     const inChallenge = dailyWatchedAnime.some(item => {
-        const itemKey = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+        const itemKey = animeIdentityKey(item);
         return itemKey === key;
     });
     if (inChallenge) return 'completed';
 
     // Check in backlog
     const inBacklog = (challengeData.backlog || []).some(item => {
-        const itemKey = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+        const itemKey = animeIdentityKey(item);
         return itemKey === key;
     });
     if (inBacklog) return 'backlog';
@@ -1117,7 +1132,7 @@ function getBacklogAnime() {
     const backlogAnime = challengeData.backlog || [];
     const uniqueMap = new Map();
     backlogAnime.forEach(item => {
-        const key = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+        const key = animeIdentityKey(item);
         if (!uniqueMap.has(key)) {
             uniqueMap.set(key, item);
         }
@@ -1131,7 +1146,7 @@ function getUniqueAnime() {
     
     const uniqueMap = new Map();
     allWatchedAnime.forEach(item => {
-        const key = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+        const key = animeIdentityKey(item);
         if (!uniqueMap.has(key)) {
             uniqueMap.set(key, item);
         }
@@ -1179,6 +1194,7 @@ function createManualAnimeEntry(title, episodes) {
         watched_episodes: 0,
         synopsis: '',
         isManual: true,
+        local_id: 'manual-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
         date_added: new Date().toISOString()
     };
 }
@@ -1187,8 +1203,8 @@ function createManualAnimeEntry(title, episodes) {
 // days + backlog), since the backlog list shows one merged entry per anime
 // while the score physically lives on each stored copy.
 function setUserScoreEverywhere(anime, rating) {
-    const key = anime.isManual ? anime.title.toLowerCase().trim() : anime.mal_id;
-    const matches = item => (item.isManual ? item.title.toLowerCase().trim() : item.mal_id) === key;
+    const key = animeIdentityKey(anime);
+    const matches = item => (animeIdentityKey(item)) === key;
     Object.values(challengeData.days).forEach(day => {
         (day.watched || []).forEach(item => { if (matches(item)) item.user_score = rating; });
     });
@@ -1197,8 +1213,8 @@ function setUserScoreEverywhere(anime, rating) {
 
 // Moves a backlog-only anime into today's challenge log.
 function moveBacklogItemToToday(anime) {
-    const key = anime.isManual ? anime.title.toLowerCase().trim() : anime.mal_id;
-    const matches = item => (item.isManual ? item.title.toLowerCase().trim() : item.mal_id) === key;
+    const key = animeIdentityKey(anime);
+    const matches = item => (animeIdentityKey(item)) === key;
     const index = (challengeData.backlog || []).findIndex(matches);
     if (index === -1) return;
     const [stored] = challengeData.backlog.splice(index, 1);
@@ -1210,8 +1226,8 @@ function moveBacklogItemToToday(anime) {
 // Moves a challenge-log anime into the backlog (removes it from all days,
 // keeping one stored copy).
 function moveChallengeItemToBacklog(anime) {
-    const key = anime.isManual ? anime.title.toLowerCase().trim() : anime.mal_id;
-    const matches = item => (item.isManual ? item.title.toLowerCase().trim() : item.mal_id) === key;
+    const key = animeIdentityKey(anime);
+    const matches = item => (animeIdentityKey(item)) === key;
     let stored = null;
     Object.values(challengeData.days).forEach(day => {
         if (!day.watched) return;
@@ -1578,10 +1594,14 @@ function removeFromAniPaceHistory(id) {
     if (index !== -1) {
         const item = anipaceData.history[index];
         
-        anipaceData.episodesToday = Math.max(0, anipaceData.episodesToday - item.episodes);
-        anipaceData.minutesToday = Math.max(0, anipaceData.minutesToday - item.minutes);
-        
         anipaceData.history.splice(index, 1);
+        // Recompute today from dated events: deleting a past day must
+        // never reduce today's totals.
+        if (window.AniclipseCore) {
+            const t = window.AniclipseCore.dailyTotals(anipaceData.history, getLocalDateString(new Date()));
+            anipaceData.episodesToday = t.episodes;
+            anipaceData.minutesToday = t.minutes;
+        }
         
         saveAniPaceData();
         updateAllDisplays();
@@ -1742,16 +1762,16 @@ function renderAllAnimeList() {
     } else {
         document.getElementById('backlog-empty-state').classList.add('hidden');
         
-        const dailyAnimeKeys = new Set(getChallengeAnime().map(item => item.isManual ? item.title.toLowerCase().trim() : item.mal_id));
+        const dailyAnimeKeys = new Set(getChallengeAnime().map(item => animeIdentityKey(item)));
 
         uniqueAnime.forEach(anime => {
             const itemDiv = document.createElement('div');
             itemDiv.className = 'backlog-anime-list-item';
             
             const isBacklogSource = getBacklogAnime().some(item => 
-                item.isManual ? item.title.toLowerCase().trim() === anime.title.toLowerCase().trim() : item.mal_id === anime.mal_id
+                animeIdentityKey(item) === animeIdentityKey(anime) && !animeIdentityKey(item).startsWith('unresolved:')
             );
-            const isDailySource = dailyAnimeKeys.has(anime.isManual ? anime.title.toLowerCase().trim() : anime.mal_id);
+            const isDailySource = dailyAnimeKeys.has(animeIdentityKey(anime));
             
             let sourceText = '';
             if (isBacklogSource && isDailySource) { sourceText = 'Source: Challenge & Backlog';
@@ -1839,7 +1859,7 @@ function renderAllAnimeList() {
                 removeBtn.title = 'Remove from Backlog';
                 removeBtn.onclick = () => {
                     const index = challengeData.backlog.findIndex(item => 
-                        item.isManual ? item.title.toLowerCase().trim() === anime.title.toLowerCase().trim() : item.mal_id === anime.mal_id
+                        animeIdentityKey(item) === animeIdentityKey(anime) && !animeIdentityKey(item).startsWith('unresolved:')
                     );
                     if (index !== -1) {
                         challengeData.backlog.splice(index, 1);
@@ -2132,8 +2152,10 @@ function calculatePlan() {
         resultsEl.querySelector('#result-episodes').textContent = '0'; 
         resultsEl.querySelector('#result-time').textContent = '0h 0m'; 
     } else { 
-        const realTimePerEpisode = episodeDuration / playbackSpeed; 
-        const numberOfEpisodes = Math.floor(availableWatchMinutes / realTimePerEpisode); 
+        const fit = window.AniclipseCore
+            ? window.AniclipseCore.timeBudgetFit(endMinutes - startMinutes, episodeDuration, playbackSpeed, breakMinutes)
+            : { episodes: Math.floor(availableWatchMinutes / (episodeDuration / playbackSpeed)) };
+        const numberOfEpisodes = fit.episodes;
         resultsEl.querySelector('#result-episodes').textContent = numberOfEpisodes; 
         resultsEl.querySelector('#result-time').textContent = `${Math.floor(availableWatchMinutes / 60)}h ${Math.round(availableWatchMinutes % 60)}m`; 
     } 
@@ -3344,10 +3366,11 @@ function initializeApp() {
         
         anipaceData.episodesToday += episodes;
         anipaceData.minutesToday += minutesWatched;
-        anipaceData.totalXP += (minutesWatched * 10); 
+        anipaceData.totalXP += (episodes * 10); // one XP contract: speed never changes episode XP
 
         const historyEntry = {
-            id: Date.now().toString(),
+            id: Date.now().toString() + '-' + Math.random().toString(36).slice(2, 8),
+            day: getLocalDateString(new Date()),
             animeName: animeName,
             episodes: episodes,
             minutes: minutesWatched,
@@ -3385,8 +3408,8 @@ function initializeApp() {
         const start = parseLocalDate(newStart);
         const end = parseLocalDate(newEnd);
         
-        if (start.getTime() >= end.getTime()) {
-            showNotification('Start date must be before the end date.', 'error');
+        if (start.getTime() > end.getTime()) {
+            showNotification('Start date must be on or before the end date.', 'error');
             return;
         }
 
@@ -3399,7 +3422,12 @@ function initializeApp() {
     };
 
     document.getElementById('reset-btn').onclick = () => {
-        if (confirm('Are you sure you want to reset ALL data? This cannot be undone.')) {
+        if (confirm('Reset ALL data? A safety copy is kept on this device first. Export a backup too if you want a file.')) {
+            try {
+                const c = localStorage.getItem(STORAGE_KEY), a = localStorage.getItem(ANIPACE_STORAGE_KEY);
+                if (c) localStorage.setItem(STORAGE_KEY + '_pre_reset_backup', c);
+                if (a) localStorage.setItem(ANIPACE_STORAGE_KEY + '_pre_reset_backup', a);
+            } catch (e) { showNotification('Reset stopped: safety copy could not be saved.', 'error'); return; }
             localStorage.removeItem(STORAGE_KEY);
             localStorage.removeItem(ANIPACE_STORAGE_KEY);
             if (firebaseUser) {
@@ -3419,6 +3447,7 @@ function initializeApp() {
 }
 
 function initializeFirebase() {
+    if (typeof firebase === 'undefined' || !firebase.initializeApp) { console.warn('Firebase SDK unavailable; local mode.'); return; }
     const firebaseConfig = {
       apiKey: "AIzaSyDNOVz7Q0jL0FYs_LIb8gyil_7widhEwPE",
       authDomain: "anime-challenge-2ed29.firebaseapp.com",
@@ -3430,7 +3459,7 @@ function initializeFirebase() {
       measurementId: "G-P3WVXCZTLL"
     };
 
-    // Initialize Firebase
+    if (String(firebaseConfig.apiKey).indexOf('REDACTED') !== -1) { console.info('Preview build: Firebase config redacted, local mode.'); return; }
     firebase.initializeApp(firebaseConfig);
 
     const statusEl = document.getElementById('firebase-sync-status');
@@ -3500,7 +3529,7 @@ function initializeFirebase() {
                     const dailyWatchedAnime = Object.values(parsed.days || {}).flatMap(day => day.watched || []);
                     const uniqueMap = new Map();
                     dailyWatchedAnime.forEach(item => {
-                        const key = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+                        const key = animeIdentityKey(item);
                         if (!uniqueMap.has(key)) {
                             uniqueMap.set(key, {
                                 mal_id: item.mal_id || null,
@@ -3685,10 +3714,7 @@ function initializeFirebase() {
     document.getElementById('firebase-logout-btn').onclick = () => {
         firebase.auth().signOut()
             .then(() => {
-                showNotification('Logged out from cloud account.');
-                // Clear local caches and reset to empty guest space
-                localStorage.removeItem(STORAGE_KEY);
-                localStorage.removeItem(ANIPACE_STORAGE_KEY);
+                showNotification('Logged out. Your local library stays on this device.');
                 location.reload();
             })
             .catch(err => {
@@ -3697,8 +3723,15 @@ function initializeFirebase() {
     };
 }
 
-initializeFirebase();
 initializeApp();
+// Local-first: cloud sync is optional and must never block startup.
+// Preview/local mode (redacted config or ?local=1) makes no cloud writes.
+try {
+    const localMode = new URLSearchParams(location.search).has('local') ||
+        (typeof firebase === 'undefined');
+    if (!localMode) initializeFirebase();
+    else console.info('Aniclipse local mode: cloud sync off, data stays on this device.');
+} catch (e) { console.warn('Cloud sync unavailable, continuing locally.', e); }
 
 // Expose core variables and functions globally for module access (e.g., from lounge.js)
 window.challengeData = challengeData;
@@ -3845,7 +3878,7 @@ function getUserCounts(callback) {
             const dailyWatchedAnime = Object.values(parsed.days || {}).flatMap(day => day.watched || []);
             const uniqueMap = new Set();
             dailyWatchedAnime.forEach(item => {
-                uniqueMap.add(item.isManual ? item.title.toLowerCase().trim() : item.mal_id);
+                uniqueMap.add(animeIdentityKey(item));
             });
             completedCount = uniqueMap.size;
 
@@ -4101,7 +4134,7 @@ function initProfileSettings() {
                 const dailyWatchedAnime = Object.values(parsed.days || {}).flatMap(day => day.watched || []);
                 const uniqueSet = new Set();
                 dailyWatchedAnime.forEach(item => {
-                    uniqueSet.add(item.isManual ? item.title.toLowerCase().trim() : item.mal_id);
+                    uniqueSet.add(animeIdentityKey(item));
                 });
                 completedCount = uniqueSet.size;
             } catch(e) {}
@@ -4129,7 +4162,7 @@ function initProfileSettings() {
                     const dailyWatchedAnime = Object.values(parsed.days || {}).flatMap(day => day.watched || []);
                     const uniqueMap = new Map();
                     dailyWatchedAnime.forEach(item => {
-                        const key = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+                        const key = animeIdentityKey(item);
                         if (!uniqueMap.has(key)) {
                             uniqueMap.set(key, {
                                 mal_id: item.mal_id || null,
@@ -4588,7 +4621,7 @@ function initAnimeEmbedShare() {
 
                 const uniqueMap = new Map();
                 allWatchedAnime.forEach(item => {
-                    const key = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+                    const key = animeIdentityKey(item);
                     if (!uniqueMap.has(key)) {
                         uniqueMap.set(key, item);
                     }
@@ -5314,7 +5347,7 @@ window.openLoungeComparison = function(friendUid) {
                 const allWatchedAnime = [...dailyWatchedAnime, ...backlogAnime];
                 const uniqueMap = new Map();
                 allWatchedAnime.forEach(item => {
-                    const key = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+                    const key = animeIdentityKey(item);
                     if (!uniqueMap.has(key)) {
                         uniqueMap.set(key, {
                             mal_id: item.mal_id || null,
@@ -5338,7 +5371,7 @@ window.openLoungeComparison = function(friendUid) {
         // Remove duplicates from friend's combined list
         const friendUniqueMap = new Map();
         rawFriendWatched.forEach(item => {
-            const key = item.isManual ? item.title.toLowerCase().trim() : item.mal_id;
+            const key = animeIdentityKey(item);
             if (!friendUniqueMap.has(key)) {
                 friendUniqueMap.set(key, item);
             }
@@ -5349,18 +5382,18 @@ window.openLoungeComparison = function(friendUid) {
         comparativeCache.friendWatched = friendWatched;
 
         // Calculate Compatibility Algorithmic Jaccard Match + Rating Overlap
-        const myKeys = new Set(myWatched.map(a => a.isManual ? a.title.toLowerCase().trim() : a.mal_id));
-        const friendKeys = new Set(friendWatched.map(a => a.isManual ? a.title.toLowerCase().trim() : a.mal_id));
+        const myKeys = new Set(myWatched.map(a => animeIdentityKey(a)));
+        const friendKeys = new Set(friendWatched.map(a => animeIdentityKey(a)));
 
         let intersectionSize = 0;
         let scoreDeviationSum = 0;
         let ratedCount = 0;
 
         myWatched.forEach(a => {
-            const key = a.isManual ? a.title.toLowerCase().trim() : a.mal_id;
+            const key = animeIdentityKey(a);
             if (friendKeys.has(key)) {
                 intersectionSize++;
-                const fbMatch = friendWatched.find(f => (f.isManual ? f.title.toLowerCase().trim() : f.mal_id) === key);
+                const fbMatch = friendWatched.find(f => (animeIdentityKey(f)) === key);
                 if (fbMatch && a.user_score && fbMatch.user_score) {
                     scoreDeviationSum += Math.abs(a.user_score - fbMatch.user_score);
                     ratedCount++;
@@ -5396,18 +5429,18 @@ function renderComparisonTabContent() {
     const myWatched = comparativeCache.myWatched;
     const friendWatched = comparativeCache.friendWatched;
 
-    const myKeysMap = new Map(myWatched.map(a => [a.isManual ? a.title.toLowerCase().trim() : a.mal_id, a]));
-    const friendKeysMap = new Map(friendWatched.map(a => [a.isManual ? a.title.toLowerCase().trim() : a.mal_id, a]));
+    const myKeysMap = new Map(myWatched.map(a => [animeIdentityKey(a), a]));
+    const friendKeysMap = new Map(friendWatched.map(a => [animeIdentityKey(a), a]));
 
     if (currentComparisonTab === "mutual") {
-        const mutuals = myWatched.filter(a => friendKeysMap.has(a.isManual ? a.title.toLowerCase().trim() : a.mal_id));
+        const mutuals = myWatched.filter(a => friendKeysMap.has(animeIdentityKey(a)));
         if (mutuals.length === 0) {
             container.innerHTML = `<p class="empty-state-message" style="font-size:12px; margin:auto;">No shared completed titles yet. Watch some anime together!</p>`;
             return;
         }
 
         mutuals.forEach(a => {
-            const key = a.isManual ? a.title.toLowerCase().trim() : a.mal_id;
+            const key = animeIdentityKey(a);
             const match = friendKeysMap.get(key);
             const row = document.createElement('div');
             row.style.cssText = `
@@ -5432,7 +5465,7 @@ function renderComparisonTabContent() {
             container.appendChild(row);
         });
     } else if (currentComparisonTab === "unique-them") {
-        const uniqueThem = friendWatched.filter(a => !myKeysMap.has(a.isManual ? a.title.toLowerCase().trim() : a.mal_id));
+        const uniqueThem = friendWatched.filter(a => !myKeysMap.has(animeIdentityKey(a)));
         if (uniqueThem.length === 0) {
             container.innerHTML = `<p class="empty-state-message" style="font-size:12px; margin:auto;">They haven't completed any titles that you haven't seen!</p>`;
             return;
@@ -5455,12 +5488,12 @@ function renderComparisonTabContent() {
                     <h5 style="margin:0; font-size:12px; color:var(--primary-color); font-weight:700;">${escapeHTML(a.title)}</h5>
                     <span style="font-size:10px; color:var(--text-secondary);">${escapeHTML(a.type || 'TV')} • Score: ${escapeHTML(String(a.user_score || 'N/A'))}</span>
                 </div>
-                <button class="add-btn" style="padding: 4px 8px; font-size: 10px; height:auto; margin:0;" onclick="window.quickAddBacklogTitle('${escapeHTML(a.title)}', ${a.mal_id || 'null'}, '${escapeHTML(a.type || 'TV')}')">Add Backlog</button>
+                <button class="add-btn" style="padding: 4px 8px; font-size: 10px; height:auto; margin:0;" onclick="window.quickAddBacklogTitle('${escapeHTML(a.title)}', ${a.mal_id || 'null'}, '${escapeHTML(a.type || 'TV')}', '${escapeHTML(a.source || 'anilist')}')">Add Backlog</button>
             `;
             container.appendChild(row);
         });
     } else if (currentComparisonTab === "unique-me") {
-        const uniqueMe = myWatched.filter(a => !friendKeysMap.has(a.isManual ? a.title.toLowerCase().trim() : a.mal_id));
+        const uniqueMe = myWatched.filter(a => !friendKeysMap.has(animeIdentityKey(a)));
         if (uniqueMe.length === 0) {
             container.innerHTML = `<p class="empty-state-message" style="font-size:12px; margin:auto;">You haven't completed any unique titles yet!</p>`;
             return;
@@ -5490,12 +5523,12 @@ function renderComparisonTabContent() {
     }
 }
 
-window.quickAddBacklogTitle = function(title, malId, type) {
+window.quickAddBacklogTitle = function(title, malId, type, source) {
     const isManual = !malId;
     if (window.challengeData) {
         window.challengeData.backlog = window.challengeData.backlog || [];
         const duplicate = window.challengeData.backlog.some(item =>
-            isManual ? item.title.toLowerCase().trim() === title.toLowerCase().trim() : item.mal_id === malId
+            malId ? animeIdentityKey(item) === ((source || 'anilist') + ':' + malId) : false
         );
         if (duplicate) {
             showToast("This item is already in your backlog!", "error");
@@ -5507,6 +5540,8 @@ window.quickAddBacklogTitle = function(title, malId, type) {
             title: title,
             type: type,
             isManual: isManual,
+            source: source || 'anilist',
+            local_id: isManual ? ('manual-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)) : undefined,
             date_added: new Date().toISOString()
         };
 
@@ -5528,7 +5563,7 @@ window.quickAddBacklogTitle = function(title, malId, type) {
             try {
                 const parsed = JSON.parse(rawLocal);
                 const duplicate = (parsed.backlog || []).some(item =>
-                    isManual ? item.title.toLowerCase().trim() === title.toLowerCase().trim() : item.mal_id === malId
+                    malId ? animeIdentityKey(item) === ((source || 'anilist') + ':' + malId) : false
                 );
                 if (duplicate) {
                     showToast("This item is already in your backlog!", "error");

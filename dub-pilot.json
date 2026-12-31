@@ -1,0 +1,273 @@
+{
+ "source": "aniclipse-bundle-v2833",
+ "entries": [
+  {
+   "own_id": "sousou-no-frieren",
+   "title": "Frieren: Beyond Journey’s End",
+   "kind": "series",
+   "year": 2023,
+   "dub_languages": [
+    "English",
+    "French",
+    "German",
+    "Hindi",
+    "Italian",
+    "Korean",
+    "Portuguese",
+    "Spanish"
+   ],
+   "dub_editions": [
+    {
+     "case": "D23",
+     "availability_pakistan": "unknown",
+     "availability_scope": "edition_only_not_worldwide",
+     "provenance": "gpt_second_review_verified_orion_2026-12-31",
+     "provider": "AllTheAnime",
+     "format": "Blu-ray",
+     "region": "B",
+     "scope": "season_part",
+     "season_number": 1,
+     "episode_start": 1,
+     "episode_end": 16,
+     "episode_numbering": "season_local",
+     "audio_languages": [
+      "English"
+     ],
+     "source_url": "https://www.alltheanime.com/products/frieren-season-1-part-1-blu-ray"
+    },
+    {
+     "case": "D24",
+     "availability_pakistan": "unknown",
+     "availability_scope": "edition_only_not_worldwide",
+     "provenance": "gpt_second_review_verified_orion_2026-12-31",
+     "provider": "AllTheAnime",
+     "format": "Blu-ray",
+     "region": null,
+     "scope": "season_part",
+     "season_number": 1,
+     "episode_start": 17,
+     "episode_end": 28,
+     "episode_numbering": "season_local",
+     "audio_languages": [
+      "English"
+     ],
+     "source_url": "https://www.alltheanime.com/products/frieren-beyond-journeys-end-season-1-part-2-blu-ray"
+    }
+   ]
+  },
+  {
+   "own_id": "made-in-abyss",
+   "title": "Made in Abyss",
+   "kind": "series",
+   "year": 2017,
+   "dub_languages": [
+    "English",
+    "French",
+    "German",
+    "Italian",
+    "Spanish"
+   ],
+   "dub_editions": [
+    {
+     "case": "D25",
+     "availability_pakistan": "unknown",
+     "availability_scope": "edition_only_not_worldwide",
+     "provenance": "gpt_second_review_verified_orion_2026-12-31",
+     "provider": "Sentai Filmworks",
+     "format": "Blu-ray",
+     "region": null,
+     "scope": "season",
+     "season_number": 1,
+     "episode_start": 1,
+     "episode_end": 13,
+     "episode_numbering": "season_local",
+     "audio_languages": [
+      "English"
+     ],
+     "source_url": "https://www.sentaifilmworks.com/products/816726028675-made-in-abyss-season-1-collection-blu-ray"
+    },
+    {
+     "case": "D26",
+     "availability_pakistan": "unknown",
+     "availability_scope": "edition_only_not_worldwide",
+     "provenance": "gpt_second_review_verified_orion_2026-12-31",
+     "provider": "Sentai Filmworks",
+     "format": "Premium Blu-ray box set",
+     "region": null,
+     "scope": "season",
+     "season_number": 2,
+     "season_title": "The Golden City of the Scorching Sun",
+     "episode_start": 1,
+     "episode_end": 12,
+     "episode_numbering": "season_local",
+     "audio_languages": [
+      "English"
+     ],
+     "source_url": "https://www.sentaifilmworks.com/products/816726026268-made-in-abyss-the-golden-city-of-the-scorching-sun-premium-box-set-blu-ray"
+    }
+   ]
+  },
+  {
+   "own_id": "kodomo-no-omocha-tv",
+   "title": "Kodocha",
+   "kind": "series",
+   "year": 1996,
+   "dub_languages": [
+    "English",
+    "Italian",
+    "Korean"
+   ],
+   "dub_editions": [
+    {
+     "case": "D35",
+     "provider": "Discotek Media",
+     "format": "Blu-ray",
+     "region": null,
+     "scope": "first_series",
+     "episode_start": 1,
+     "episode_end": 51,
+     "episode_numbering": "absolute",
+     "audio_languages": [
+      "English"
+     ],
+     "availability_pakistan": "unknown",
+     "availability_scope": "edition_only_not_worldwide",
+     "provenance": "gpt_second_review_verified_orion_2026-12-31",
+     "source_url": "https://www.discotekmedia.com/Kodocha-Complete-First-Series-Blu-ray.htm"
+    }
+   ]
+  },
+  {
+   "own_id": "hokuto-no-ken",
+   "title": "Fist of the North Star",
+   "kind": "series",
+   "year": 1984,
+   "dub_languages": [
+    "English",
+    "French",
+    "German",
+    "Italian",
+    "Portuguese",
+    "Spanish"
+   ],
+   "dub_editions": [
+    {
+     "case": "D33",
+     "availability_pakistan": "unknown",
+     "availability_scope": "edition_only_not_worldwide",
+     "provenance": "gpt_second_review_verified_orion_2026-12-31",
+     "provider": "Discotek Media",
+     "format": "DVD 21-disc set",
+     "region": null,
+     "scope": "series_absolute",
+     "episode_start": 1,
+     "episode_end": 36,
+     "explicit_stop_episode": 36,
+     "total_episodes_in_scope": 152,
+     "episode_numbering": "absolute",
+     "audio_languages": [
+      "English"
+     ],
+     "source_url": "https://www.discotekmedia.com/fist_tv_cc.htm"
+    },
+    {
+     "case": "D34",
+     "availability_pakistan": "unknown",
+     "availability_scope": "edition_only_not_worldwide",
+     "provenance": "gpt_second_review_verified_orion_2026-12-31",
+     "provider": "Discotek Media",
+     "format": "Blu-ray",
+     "region": null,
+     "scope": "series_absolute",
+     "episode_start": 1,
+     "episode_end": 36,
+     "explicit_stop_episode": 36,
+     "total_episodes_in_scope": 152,
+     "episode_numbering": "absolute",
+     "audio_languages": [
+      "English"
+     ],
+     "source_url": "https://www.discotekmedia.com/Fist-North-Star-Complete-Blu-ray.htm"
+    }
+   ]
+  },
+  {
+   "own_id": "spirited-away",
+   "title": "Spirited Away",
+   "kind": "movies",
+   "year": 2001,
+   "dub_languages": [
+    "Chinese",
+    "English",
+    "French",
+    "German",
+    "Hungarian",
+    "Italian",
+    "Korean",
+    "Polish",
+    "Portuguese",
+    "Spanish",
+    "Swedish"
+   ],
+   "dub_editions": [
+    {
+     "case": "D31",
+     "availability_pakistan": "unknown",
+     "availability_scope": "edition_only_not_worldwide",
+     "provenance": "gpt_second_review_verified_orion_2026-12-31",
+     "provider": "GKIDS",
+     "format": "Blu-ray + DVD",
+     "region": null,
+     "scope": "film",
+     "lane": "family",
+     "episode_start": null,
+     "episode_end": null,
+     "episode_numbering": "film",
+     "audio_languages": [
+      "English",
+      "French"
+     ],
+     "source_url": "https://store.gkids.com/collections/spirited-away/products/spirited-away"
+    }
+   ]
+  },
+  {
+   "own_id": "weathering-with-you",
+   "title": "Weathering with You",
+   "kind": "movies",
+   "year": 2019,
+   "dub_languages": [
+    "English",
+    "French",
+    "German",
+    "Hindi",
+    "Italian",
+    "Portuguese",
+    "Spanish"
+   ],
+   "dub_editions": [
+    {
+     "case": "D29",
+     "availability_pakistan": "unknown",
+     "availability_scope": "edition_only_not_worldwide",
+     "provenance": "gpt_second_review_verified_orion_2026-12-31",
+     "provider": "GKIDS",
+     "format": "Blu-ray + DVD",
+     "region": null,
+     "scope": "film",
+     "episode_start": null,
+     "episode_end": null,
+     "episode_numbering": "film",
+     "audio_languages": [
+      "English"
+     ],
+     "subtitle_languages_edition_only": [
+      "French",
+      "Spanish"
+     ],
+     "source_url": "https://store.gkids.com/products/weathering-with-you"
+    }
+   ]
+  }
+ ]
+}

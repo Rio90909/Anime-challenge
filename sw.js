@@ -19,8 +19,8 @@
      through to the network, untouched.
    ============================================================ */
 
-const SHELL_CACHE = 'aniclipse-og-shell-v1';
-const IMAGE_CACHE = 'aniclipse-og-images-v1';
+const SHELL_CACHE = 'aniclipse-og-shell-v2';
+const IMAGE_CACHE = 'aniclipse-og-images-v2';
 const KNOWN_CACHES = [SHELL_CACHE, IMAGE_CACHE];
 const IMAGE_CACHE_MAX = 60;
 
@@ -29,13 +29,17 @@ const SHELL_FILES = [
     './index.html',
     './styles.css',
     './script.js',
+    './aniclipse-core.js',
+    './dub-only.js',
+    './dub-pilot.json',
     './favicon.png',
     './manifest.json'
 ];
 
+const SHELL_PATHS = ['/', '/index.html', '/styles.css', '/script.js', '/aniclipse-core.js', '/dub-only.js', '/dub-pilot.json', '/manifest.json', '/favicon.png'];
 function isShellRequest(request, url) {
     if (request.mode === 'navigate') return true;
-    return /\.(html|js|css|json)$/i.test(url.pathname) || url.pathname.endsWith('/');
+    return SHELL_PATHS.some(function (p) { return url.pathname.endsWith(p); });
 }
 
 function isImageRequest(request, url) {
@@ -94,7 +98,7 @@ self.addEventListener('install', (event) => {
             .then((cache) => Promise.all(
                 /* Guarded per-file: one failed precache must not
                    kill the whole install. */
-                SHELL_FILES.map((file) => cache.add(file).catch(() => {}))
+                SHELL_FILES.map((file) => cache.add(file))
             ))
             .then(() => self.skipWaiting())
     );
@@ -106,7 +110,7 @@ self.addEventListener('activate', (event) => {
             .then((keys) => Promise.all(
                 /* Purge EVERY cache that is not this pack's own —
                    including any left behind by older builds. */
-                keys.filter((key) => KNOWN_CACHES.indexOf(key) === -1)
+                keys.filter((key) => key.indexOf('aniclipse-') === 0 && KNOWN_CACHES.indexOf(key) === -1)
                     .map((key) => caches.delete(key))
             ))
             .then(() => self.clients.claim())
