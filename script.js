@@ -96,22 +96,51 @@ function stripHtmlTags(text) {
 }
 
 async function anilistGraphQL(query, variables) {
-    const res = await fetch(ANILIST_API_URL, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-        },
-        body: JSON.stringify({ query, variables })
-    });
-    if (!res.ok) {
-        throw new Error(`AniList request failed: HTTP ${res.status}`);
+    // AniList rate-limits by IP (HTTP 429) and can 5xx briefly; one
+    // transient failure must not blank Discover. Retry 429/5xx and
+    // network errors twice with backoff (honouring Retry-After,
+    // capped), time out a hung request, and accept partial data.
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        let res = null;
+        try {
+            const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+            try {
+                res = await fetch(ANILIST_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ query, variables }),
+                    signal: controller ? controller.signal : undefined
+                });
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
+        } catch (err) {
+            lastErr = err; // network error / timeout: retryable
+        }
+        if (res && res.ok) {
+            const json = await res.json();
+            if (json.data && json.data.Page && Array.isArray(json.data.Page.media)) return json.data;
+            if (json.errors) throw new Error('AniList returned errors: ' + json.errors.map(e => e.message || 'unknown').join('; '));
+            return json.data;
+        }
+        if (res && res.status !== 429 && res.status < 500) {
+            throw new Error(`AniList request failed: HTTP ${res.status}`);
+        }
+        if (res) lastErr = new Error(`AniList request failed: HTTP ${res.status}`);
+        if (attempt < 2) {
+            const retryAfter = res ? parseInt(res.headers.get('Retry-After'), 10) : NaN;
+            const waitMs = (!isNaN(retryAfter) && retryAfter > 0)
+                ? Math.min(retryAfter * 1000, 10000)
+                : 1200 * (attempt + 1);
+            await new Promise(resolve => setTimeout(resolve, waitMs));
+        }
     }
-    const json = await res.json();
-    if (json.errors) {
-        throw new Error('AniList returned errors');
-    }
-    return json.data;
+    throw lastErr || new Error('AniList request failed');
 }
 
 const ANILIST_MEDIA_FIELDS = `
@@ -2492,7 +2521,13 @@ function initScheduleScreen() {
             upcoming: upcomingDataCache,
             trends: trendDataCache
         };
-        localStorage.setItem('aniclipse_discover_cache_v3', JSON.stringify(payload));
+        try {
+            localStorage.setItem('aniclipse_discover_cache_v3', JSON.stringify(payload));
+        } catch (e) {
+            // Cache is best-effort: quota-full storage must never
+            // turn a successful fetch into a feed error.
+            console.warn('Discover cache not saved (storage full?)', e);
+        }
         updateDiscoverLastUpdatedText(discoverCacheTimestamp);
     }
 
@@ -2542,7 +2577,7 @@ function initScheduleScreen() {
                     const loadMoreUpcomingBtn = document.getElementById('load-more-upcoming-btn');
                     if (loadMoreUpcomingBtn) loadMoreUpcomingBtn.classList.add('hidden');
 
-                    const activeTrendBtn = document.querySelector('.trend-tab-btn.active');
+                    const activeTrendBtn = document.querySelector('.trend-tab-btn[data-trend].active');
                     const trendType = activeTrendBtn ? activeTrendBtn.dataset.trend : 'trending';
                     loadTrend(trendType);
                     loadUpcomingSeasonal();
@@ -2558,7 +2593,7 @@ function initScheduleScreen() {
     loadDiscoverCategories();
 
     // Trend Tabs Wiring
-    const trendButtons = document.querySelectorAll('.trend-tab-btn');
+    const trendButtons = document.querySelectorAll('.trend-tab-btn[data-trend]');
     trendButtons.forEach(btn => {
         btn.onclick = () => {
             trendButtons.forEach(b => b.classList.remove('active'));
@@ -2566,7 +2601,10 @@ function initScheduleScreen() {
             trendPageOffset = 0;
             const loadMoreBtn = document.getElementById('load-more-trends-btn');
             if (loadMoreBtn) loadMoreBtn.classList.add('hidden');
-            loadTrend(btn.dataset.trend);
+            // Dub-Only is a local panel (dub-only.js), not an AniList
+            // trend: fetching it sent a sort-less query and wasted
+            // rate-limit budget.
+            if (btn.dataset.trend !== 'dub-only') loadTrend(btn.dataset.trend);
         };
     });
 
@@ -2584,7 +2622,7 @@ function initScheduleScreen() {
             const loadMoreUpcomingBtn = document.getElementById('load-more-upcoming-btn');
             if (loadMoreUpcomingBtn) loadMoreUpcomingBtn.classList.add('hidden');
 
-            const activeTrendBtn = document.querySelector('.trend-tab-btn.active');
+            const activeTrendBtn = document.querySelector('.trend-tab-btn[data-trend].active');
             const trendType = activeTrendBtn ? activeTrendBtn.dataset.trend : 'trending';
             loadTrend(trendType);
             loadUpcomingSeasonal();
@@ -2605,7 +2643,7 @@ function initScheduleScreen() {
             const loadMoreUpcomingBtn = document.getElementById('load-more-upcoming-btn');
             if (loadMoreUpcomingBtn) loadMoreUpcomingBtn.classList.add('hidden');
 
-            const activeTrendBtn = document.querySelector('.trend-tab-btn.active');
+            const activeTrendBtn = document.querySelector('.trend-tab-btn[data-trend].active');
             const trendType = activeTrendBtn ? activeTrendBtn.dataset.trend : 'trending';
             loadTrend(trendType);
             loadUpcomingSeasonal();
@@ -2626,7 +2664,7 @@ function initScheduleScreen() {
             const loadMoreUpcomingBtn = document.getElementById('load-more-upcoming-btn');
             if (loadMoreUpcomingBtn) loadMoreUpcomingBtn.classList.add('hidden');
 
-            const activeTrendBtn = document.querySelector('.trend-tab-btn.active');
+            const activeTrendBtn = document.querySelector('.trend-tab-btn[data-trend].active');
             const trendType = activeTrendBtn ? activeTrendBtn.dataset.trend : 'trending';
             loadTrend(trendType);
             loadUpcomingSeasonal();
@@ -2637,7 +2675,7 @@ function initScheduleScreen() {
     const loadMoreTrendsBtn = document.getElementById('load-more-trends-btn');
     if (loadMoreTrendsBtn) {
         loadMoreTrendsBtn.onclick = () => {
-            const activeTrendBtn = document.querySelector('.trend-tab-btn.active');
+            const activeTrendBtn = document.querySelector('.trend-tab-btn[data-trend].active');
             const trendType = activeTrendBtn ? activeTrendBtn.dataset.trend : 'trending';
             trendPageOffset += 12;
             loadMoreTrendsBtn.textContent = 'Loading...';
@@ -2665,7 +2703,7 @@ function initScheduleScreen() {
     if (refreshBtn) {
         refreshBtn.onclick = () => {
             showNotification("Refreshing Discover Feed...");
-            const activeTrendBtn = document.querySelector('.trend-tab-btn.active');
+            const activeTrendBtn = document.querySelector('.trend-tab-btn[data-trend].active');
             const trendType = activeTrendBtn ? activeTrendBtn.dataset.trend : 'trending';
             loadTrend(trendType, true);
             loadUpcomingSeasonal(true);
@@ -2673,6 +2711,7 @@ function initScheduleScreen() {
     }
 
     function loadTrend(trendType, forceLive = false, isLoadMore = false) {
+        if (!['trending', 'airing', 'highest-rated', 'anticipated'].includes(trendType)) trendType = 'trending';
         const trendLoadingEl = document.getElementById('trend-loading');
         const trendGrid = document.getElementById('trend-grid');
         const loadMoreBtn = document.getElementById('load-more-trends-btn');
@@ -2736,8 +2775,16 @@ function initScheduleScreen() {
                 if (trendDataCache[cacheKey]) {
                     renderFilteredLists();
                 } else {
-                    trendLoadingEl.textContent = 'Failed to load live trends. Check internet connection.';
+                    trendLoadingEl.textContent = 'Could not load the feed right now. Check your connection. ';
+                    const retryBtn = document.createElement('button');
+                    retryBtn.type = 'button';
+                    retryBtn.className = 'add-btn discover-retry-btn';
+                    retryBtn.textContent = 'Retry';
+                    retryBtn.onclick = () => { loadTrend(trendType, true); loadUpcomingSeasonal(true); };
+                    trendLoadingEl.appendChild(retryBtn);
                     trendLoadingEl.classList.remove('hidden');
+                    trendGrid.classList.add('hidden');
+                    if (loadMoreBtn) loadMoreBtn.classList.add('hidden');
                 }
             });
     }
@@ -2792,8 +2839,16 @@ function initScheduleScreen() {
                 if (upcomingDataCache[cacheKey]) {
                     renderScheduleGrid('upcoming-grid', upcomingDataCache[cacheKey]);
                 } else {
-                    upcomingLoadingEl.textContent = 'Failed to load upcoming seasonal releases.';
+                    upcomingLoadingEl.textContent = 'Could not load upcoming releases right now. ';
+                    const retryBtn = document.createElement('button');
+                    retryBtn.type = 'button';
+                    retryBtn.className = 'add-btn discover-retry-btn';
+                    retryBtn.textContent = 'Retry';
+                    retryBtn.onclick = () => loadUpcomingSeasonal(true);
+                    upcomingLoadingEl.appendChild(retryBtn);
                     upcomingLoadingEl.classList.remove('hidden');
+                    upcomingGrid.classList.add('hidden');
+                    if (loadMoreBtn) loadMoreBtn.classList.add('hidden');
                 }
             });
     }
@@ -2835,7 +2890,7 @@ function initScheduleScreen() {
         };
 
         // 1. Filter and render active trend
-        const activeTrendBtn = document.querySelector('.trend-tab-btn.active');
+        const activeTrendBtn = document.querySelector('.trend-tab-btn[data-trend].active');
         if (activeTrendBtn) {
             const trendType = activeTrendBtn.dataset.trend;
             const cacheKey = `${trendType}_${activeDiscoverGenre}_${activeDiscoverFormat}_${activeDiscoverEpisodes}_${activeDiscoverTag}`;
@@ -2893,13 +2948,13 @@ function initScheduleScreen() {
     const upcomingCacheKey = `upcoming_${activeDiscoverGenre}_${activeDiscoverFormat}_${activeDiscoverEpisodes}_${activeDiscoverTag}`;
     if (upcomingDataCache && upcomingDataCache[upcomingCacheKey]) {
         renderScheduleGrid('upcoming-grid', upcomingDataCache[upcomingCacheKey]);
-        const activeTrendBtn = document.querySelector('.trend-tab-btn.active');
+        const activeTrendBtn = document.querySelector('.trend-tab-btn[data-trend].active');
         if (activeTrendBtn) loadTrend(activeTrendBtn.dataset.trend);
         return;
     }
 
     loadUpcomingSeasonal();
-    const activeTrendBtn = document.querySelector('.trend-tab-btn.active');
+    const activeTrendBtn = document.querySelector('.trend-tab-btn[data-trend].active');
     if (activeTrendBtn) loadTrend(activeTrendBtn.dataset.trend);
 }
 
