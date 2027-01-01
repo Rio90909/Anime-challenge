@@ -41,6 +41,28 @@
     if (diffDays(start, end) < 0) end = start; // Dec 31 start edge
     return { challengeStart: dayKey(start), challengeEnd: dayKey(end) };
   }
+  // Monthly challenge window containing a day: 1st to last day.
+  function monthlyChallengeWindow(todayKey) {
+    var t = parseDay(todayKey) || new Date();
+    var start = new Date(t.getFullYear(), t.getMonth(), 1);
+    var end = new Date(t.getFullYear(), t.getMonth() + 1, 0);
+    return { challengeStart: dayKey(start), challengeEnd: dayKey(end) };
+  }
+  // Auto-roll: a stored window that does not contain today (e.g.
+  // 2026-12-23..2026-12-31 opened on 2027-01-01) rolls to the
+  // current month. The old window is returned for archiving.
+  // A window containing today is kept exactly as stored.
+  function rollChallengeWindow(startKey, endKey, todayKey) {
+    var fixed = repairChallengeWindow(startKey, endKey, todayKey);
+    var start = parseDay(fixed.challengeStart), end = parseDay(fixed.challengeEnd);
+    var today = parseDay(todayKey) || new Date();
+    if (diffDays(start, today) >= 0 && diffDays(today, end) >= 0) {
+      return { challengeStart: fixed.challengeStart, challengeEnd: fixed.challengeEnd, rolled: false, previous: null };
+    }
+    var m = monthlyChallengeWindow(dayKey(today));
+    return { challengeStart: m.challengeStart, challengeEnd: m.challengeEnd, rolled: true,
+             previous: { challengeStart: fixed.challengeStart, challengeEnd: fixed.challengeEnd } };
+  }
   function challengeStats(startKey, endKey, todayKey, done, goal) {
     var start = parseDay(startKey), end = parseDay(endKey), today = parseDay(todayKey);
     if (!start || !end || !today) return null;
@@ -290,6 +312,7 @@
   var api = {
     parseDay: parseDay, dayKey: dayKey, addDays: addDays, diffDays: diffDays,
     suggestedChallengeEnd: suggestedChallengeEnd, repairChallengeWindow: repairChallengeWindow,
+    monthlyChallengeWindow: monthlyChallengeWindow, rollChallengeWindow: rollChallengeWindow,
     challengeStats: challengeStats, forecastFinish: forecastFinish,
     identityKey: identityKey, isUnresolved: isUnresolved, sameIdentity: sameIdentity, uniqueByIdentity: uniqueByIdentity,
     BLOCKED_OWN_IDS: BLOCKED_OWN_IDS, isBlocked: isBlocked, visibleOnly: visibleOnly, scrubExport: scrubExport,

@@ -19,8 +19,8 @@
      through to the network, untouched.
    ============================================================ */
 
-const SHELL_CACHE = 'aniclipse-og-shell-v2';
-const IMAGE_CACHE = 'aniclipse-og-images-v2';
+const SHELL_CACHE = 'aniclipse-og-shell-v3';
+const IMAGE_CACHE = 'aniclipse-og-images-v3';
 const KNOWN_CACHES = [SHELL_CACHE, IMAGE_CACHE];
 const IMAGE_CACHE_MAX = 60;
 

@@ -504,8 +504,8 @@ let challengeData = {
     days: {}, 
     unlockedAchievements: [], 
     backlog: [],
-    challengeStart: todayDateString, 
-    challengeEnd: (new Date().getFullYear()) + '-12-31'
+    challengeStart: todayDateString.slice(0, 8) + '01',
+    challengeEnd: (() => { const d = new Date(); return getLocalDateString(new Date(d.getFullYear(), d.getMonth() + 1, 0)); })()
 };
 
 let anipaceData = {
@@ -975,12 +975,20 @@ function loadChallengeData() {
         }
     }
     const merged = { ...challengeData, ...saved };
-    // Single-day (start == end) is valid; historical windows preserved.
-    // Only inverted/corrupt windows repaired, end = Dec 31 of start year.
-    if (window.AniclipseCore) {
-        const fixed = window.AniclipseCore.repairChallengeWindow(merged.challengeStart, merged.challengeEnd, todayDateString);
-        merged.challengeStart = fixed.challengeStart;
-        merged.challengeEnd = fixed.challengeEnd;
+    // Monthly auto-roll (fix 2027-01-01): a stored window that does
+    // not contain today (e.g. Dec 23-31 opened Jan 1) rolls to the
+    // current month; the old window is archived, never deleted.
+    // Challenge dates must never block home/backlog/discover/music.
+    if (window.AniclipseCore && window.AniclipseCore.rollChallengeWindow) {
+        const rolled = window.AniclipseCore.rollChallengeWindow(merged.challengeStart, merged.challengeEnd, todayDateString);
+        if (rolled.rolled && rolled.previous) {
+            merged.challengeHistory = Array.isArray(merged.challengeHistory) ? merged.challengeHistory : [];
+            const seen = merged.challengeHistory.some(h => h && h.challengeStart === rolled.previous.challengeStart && h.challengeEnd === rolled.previous.challengeEnd);
+            if (!seen) merged.challengeHistory.push({ ...rolled.previous, archivedAt: todayDateString });
+            merged.challengeRolledFrom = rolled.previous;
+        }
+        merged.challengeStart = rolled.challengeStart;
+        merged.challengeEnd = rolled.challengeEnd;
     }
     startDate = parseLocalDate(merged.challengeStart);
     endDate = parseLocalDate(merged.challengeEnd);
@@ -2153,7 +2161,7 @@ function calculatePlan() {
         resultsEl.querySelector('#result-time').textContent = '0h 0m'; 
     } else { 
         const fit = window.AniclipseCore
-            ? window.AniclipseCore.timeBudgetFit(endMinutes - startMinutes, episodeDuration, playbackSpeed, breakMinutes)
+            ? window.AniclipseCore.timeBudgetFit(availableWatchMinutes, episodeDuration, playbackSpeed, 0)
             : { episodes: Math.floor(availableWatchMinutes / (episodeDuration / playbackSpeed)) };
         const numberOfEpisodes = fit.episodes;
         resultsEl.querySelector('#result-episodes').textContent = numberOfEpisodes; 
@@ -2239,6 +2247,12 @@ function switchToScreen(screenId) {
 function initializeChallengeLayout() {
     const app = document.getElementById('app');
     app.innerHTML = '';
+    if (challengeData.challengeRolledFrom) {
+        const banner = document.createElement('div');
+        banner.className = 'challenge-roll-banner';
+        banner.textContent = 'New month, new challenge: ' + challengeData.challengeStart + ' to ' + challengeData.challengeEnd + '. Your backlog and history are safe.';
+        app.appendChild(banner);
+    }
     
     const todayKey = getLocalDateString(new Date());
     let currentDate = parseLocalDate(challengeData.challengeStart);
@@ -3203,13 +3217,8 @@ function initializeApp() {
     document.getElementById('challenge-end-date').value = challengeData.challengeEnd;
     
     document.getElementById('content-area').classList.remove('hidden');
-    initializeChallengeLayout();
-    // Re-check achievements on open (e.g. backlog anime added earlier) so
-    // rank, level and unlocks refresh without needing a new action first.
-    // processAchievements only notifies for newly unlocked achievements.
-    processAchievements();
-    updateAllDisplays(); 
-    
+    // Navigation binds FIRST: challenge-date/display errors must
+    // never block home, backlog, discover, music or quick log.
     document.getElementById('switch-to-backlog-btn').onclick = () => switchToScreen('backlog');
     document.getElementById('switch-to-challenge-btn').onclick = () => switchToScreen('challenge');
     document.getElementById('switch-to-anipace-btn').onclick = () => switchToScreen('anipace');
@@ -3218,6 +3227,10 @@ function initializeApp() {
     if (loungeBtn) {
         loungeBtn.onclick = () => switchToScreen('lounge');
     }
+    try { initializeChallengeLayout(); } catch (e) { console.error('Challenge layout failed:', e); }
+    try { processAchievements(); } catch (e) { console.error('Achievements failed:', e); }
+    try { updateAllDisplays(); } catch (e) { console.error('Displays failed:', e); }
+    if (challengeData.challengeRolledFrom) { try { saveData(); } catch (e) {} }
     
     document.getElementById('backlog-search-input').oninput = debounce(renderAllAnimeList, 300);
     document.getElementById('backlog-sort-select').onchange = renderAllAnimeList;
