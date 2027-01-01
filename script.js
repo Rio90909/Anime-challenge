@@ -15,6 +15,7 @@ let friendsListenerRef = null;
 let presenceListenerRef = null;
 let requestsListenerRef = null;
 let sentRequestsListenerRef = null;
+let leaderboardListenerRef = null;
 let myLoungeProfile = { username: null, friendCode: null };
 let otherUsersProfiles = {}; // Cache of user profiles
 
@@ -2173,9 +2174,7 @@ function calculatePlan() {
 // --- SCREEN SWITCHING LOGIC ---
 function switchToScreen(screenId) {
     if (screenId !== 'lounge') {
-        if (typeof stopLoungeListeners === 'function') {
-            stopLoungeListeners();
-        }
+        try { if (typeof stopLoungeListeners === 'function') stopLoungeListeners(); } catch (e) { /* never block navigation */ }
     }
 
     const challengeScreen = document.getElementById('challenge-screen');
@@ -3455,8 +3454,11 @@ function initializeApp() {
         }
     };
 
-    // Initialize lounge components as part of the app loading
-    initLoungeComponents();
+    // Initialize lounge components as part of the app loading.
+    // Guarded: lounge/Firebase errors must never halt startup
+    // (an uncaught throw here killed every later script block,
+    // including navigation wrappers and the Music screen).
+    try { initLoungeComponents(); } catch (e) { console.error('Lounge init failed:', e); }
 }
 
 function initializeFirebase() {
@@ -3736,15 +3738,19 @@ function initializeFirebase() {
     };
 }
 
-initializeApp();
 // Local-first: cloud sync is optional and must never block startup.
 // Preview/local mode (redacted config or ?local=1) makes no cloud writes.
+// Firebase MUST initialize before initializeApp(): lounge profile and
+// presence setup call firebase.auth() during initializeApp, and calling
+// it before firebase.initializeApp() throws, which previously halted
+// the whole rest of this script (navigation, Music, wrappers).
 try {
     const localMode = new URLSearchParams(location.search).has('local') ||
         (typeof firebase === 'undefined');
     if (!localMode) initializeFirebase();
     else console.info('Aniclipse local mode: cloud sync off, data stays on this device.');
 } catch (e) { console.warn('Cloud sync unavailable, continuing locally.', e); }
+try { initializeApp(); } catch (e) { console.error('App init failed:', e); }
 
 // Expose core variables and functions globally for module access (e.g., from lounge.js)
 window.challengeData = challengeData;
@@ -4100,6 +4106,7 @@ function initProfileSettings() {
     }
 
     // Load existing profile values
+    if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
     firebase.auth().onAuthStateChanged(user => {
         if (user) {
             firebase.database().ref(`users/${user.uid}/profile`).once('value', snapshot => {
@@ -4233,6 +4240,7 @@ function initProfileSettings() {
 
 // Set up online presence detection via Firebase Realtime Database
 function initPresenceSystem() {
+    if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
     firebase.auth().onAuthStateChanged(user => {
         if (user) {
             const uid = user.uid;
@@ -4722,7 +4730,6 @@ function embedAnimeMessage(title, imageUrl, type, score) {
 }
 
 // --- LEADERBOARD ---
-let leaderboardListenerRef = null;
 let leaderboardLoadTimeout = null;
 function loadLeaderboard() {
     const tbody = document.getElementById('leaderboard-table-body');
