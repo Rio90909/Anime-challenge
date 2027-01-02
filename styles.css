@@ -1214,21 +1214,6 @@ html, body {
 }
 
 @media (max-width: 768px) {
-    .lounge-desktop-grid {
-        display: flex !important;
-        flex-direction: column !important;
-        grid-template-columns: none !important;
-        gap: 15px !important;
-        width: 100% !important;
-    }
-
-    #lounge-left-pane,
-    #lounge-right-pane {
-        width: 100% !important;
-        max-width: 100% !important;
-        flex-grow: 1 !important;
-    }
-
     #anime-social-lounge, .container {
         width: 100% !important;
         max-width: 100vw !important;
@@ -1245,43 +1230,9 @@ html, body {
     }
 }
 
-/* Emoji Picker styling enhancement */
-#emoji-picker-popup {
-    background-color: #1a2333 !important;
-    border: 1px solid rgba(255,193,7,0.3) !important;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.6) !important;
-}
-
-.emoji-btn {
-    background: transparent;
-    border: none;
-    font-size: 18px;
-    cursor: pointer;
-    transition: transform 0.1s ease;
-    padding: 4px;
-    border-radius: 4px;
-}
-
-.emoji-btn:hover {
-    transform: scale(1.25);
-    background-color: rgba(255, 193, 7, 0.15);
-}
-
 /* ========================================================================
-   ANIME SOCIAL LOUNGE STYLES
+   LEADERBOARD STYLES
    ======================================================================== */
-.lounge-desktop-grid {
-    display: grid;
-    grid-template-columns: 1fr 1.5fr;
-    gap: 20px;
-}
-
-@media (max-width: 768px) {
-    .lounge-desktop-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
 .lounge-tab-btn {
     background-color: var(--surface-color);
     color: var(--text-color);
@@ -1305,21 +1256,6 @@ html, body {
     background: linear-gradient(135deg, var(--primary-color), #9CA3AF);
     color: #000;
     border-color: var(--primary-color);
-}
-
-/* Scrollbar customization inside chat log */
-#dm-messages-container::-webkit-scrollbar {
-    width: 6px;
-}
-#dm-messages-container::-webkit-scrollbar-track {
-    background: rgba(0,0,0,0.1);
-}
-#dm-messages-container::-webkit-scrollbar-thumb {
-    background: rgba(255,255,255,0.1);
-    border-radius: 4px;
-}
-#dm-messages-container::-webkit-scrollbar-thumb:hover {
-    background: rgba(255,193,7,0.3);
 }
 
 /* Leaderboard records row style */
@@ -1755,68 +1691,6 @@ input[type="date"]::-webkit-outer-spin-button {
 /* --- Rank progress row (achievements modal) --- */
 .ach-rank-progress { background: rgba(255,255,255,0.03); border: 1px solid var(--border-light); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
 .ach-rank-progress-text { font-size: 13px; font-weight: 700; color: #FFF; margin-bottom: 8px; }
-
-
-/* --- Friends hub: sub-tabs, request badge, friend menu --- */
-.friends-subtabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.friends-subtab-btn {
-    background-color: var(--surface-color);
-    color: var(--text-color);
-    border: 1px solid var(--border-light);
-    padding: 7px 12px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 600;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-}
-.friends-subtab-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
-.friends-subtab-btn.active {
-    background: linear-gradient(135deg, var(--primary-color), #9CA3AF);
-    color: #000;
-    border-color: var(--primary-color);
-}
-.req-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 999px;
-    background: var(--error-color, #e74c3c);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 800;
-    margin-left: 2px;
-    vertical-align: middle;
-}
-.friend-menu-wrap { position: relative; }
-.friend-menu {
-    position: absolute;
-    right: 0;
-    top: 26px;
-    background: var(--surface-color);
-    border: 1px solid var(--border-light);
-    border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-    z-index: 60;
-    min-width: 140px;
-    overflow: hidden;
-}
-.friend-menu button {
-    display: block;
-    width: 100%;
-    padding: 9px 12px;
-    background: none;
-    border: none;
-    color: var(--error-color, #e74c3c);
-    font-size: 12px;
-    text-align: left;
-    cursor: pointer;
-}
-.friend-menu button:hover { background: rgba(255,255,255,0.05); }
 
 
 /* ============================================================

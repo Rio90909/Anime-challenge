@@ -76,7 +76,7 @@
                     <span id="firebase-sync-status" style="color: var(--text-secondary); font-weight: bold; font-size: 13px;">Loading...</span>
                 </div>
 
-                <!-- Account Form (Visible when Logged Out/Guest) -->
+                <!-- Account Form (visible when logged out; guest mode is local only) -->
                 <div id="firebase-auth-form" class="hidden" style="background-color: rgba(0,0,0,0.15); padding: 15px; border-radius: 10px; border: 1px solid #333; margin-bottom: 10px;">
                     <!-- Google Sign-In Button -->
                     <button id="firebase-google-btn" class="google-signin-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 40px; background-color: #ffffff; color: #1f1f1f; border: 1px solid #dadce0; border-radius: 6px; font-family: 'Roboto', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; margin-bottom: 12px; transition: background-color 0.2s;">
@@ -95,6 +95,7 @@
                         <span style="height: 1px; width: 100%; background-color: #333;"></span>
                     </div>
 
+                    <p style="color: var(--text-secondary); font-size: 12px; margin: 0 0 12px; text-align: center;">Guest mode is local only on this device. Sign in to sync your list and join the leaderboard.</p>
                     <input type="email" id="firebase-email" placeholder="Email Address" style="width: 100%; padding: 8px; margin-bottom: 8px; background-color: #222; border: 1px solid #444; border-radius: 6px; color: var(--text-color); box-sizing: border-box; font-size: 13px;">
                     <input type="password" id="firebase-password" placeholder="Password" style="width: 100%; padding: 8px; margin-bottom: 12px; background-color: #222; border: 1px solid #444; border-radius: 6px; color: var(--text-color); box-sizing: border-box; font-size: 13px;">
                     <div style="display: flex; gap: 8px;">
@@ -217,7 +218,7 @@
         <button id="switch-to-anipace-btn">⚡ Quick Episode Log (AniPace)</button> 
         <button id="switch-to-schedule-btn">🔍 Discover & Trends</button>
         <button id="switch-to-music-btn">🎵 Music</button>
-        <button id="switch-to-lounge-btn">💬 Social Lounge</button>
+        <button id="switch-to-lounge-btn">🏆 Leaderboard</button>
         <button id="settings-btn">⚙️ Settings</button>
     </nav>
     
@@ -466,137 +467,18 @@
 
         <div id="anime-social-lounge" class="hidden container">
             <div class="lounge-header">
-                <h2>💬 Anime Social Lounge & Hub</h2>
-                <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14px;">Connect with fellow anime fans, compare backlogs, check online status 🟢, and chat in real-time!</p>
+                <h2>🏆 Leaderboard & Tools</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14px;">See the global rankings and plan your next binge from your saved list.</p>
             </div>
 
-            <!-- Lounge sub-tabs -->
+            <!-- Leaderboard sub-tabs -->
             <div class="schedule-day-tabs" style="margin-bottom: 25px;">
-                <button class="lounge-tab-btn active" data-tab="friends">👥 Friends & Chat</button>
-                <button class="lounge-tab-btn" data-tab="leaderboard">🏆 Global Leaderboard</button>
-                <button class="lounge-tab-btn" data-tab="lounge-tools">⚡ Lounge Tools</button>
-            </div>
-
-            <!-- Friends Tab Content -->
-            <div id="lounge-friends-tab" class="lounge-tab-content">
-                <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px;" class="lounge-desktop-grid">
-
-                    <!-- Left Pane: Share Code, Incoming Invites, & Friends list -->
-                    <div id="lounge-left-pane" style="display: flex; flex-direction: column; gap: 20px;">
-                        <!-- My Identity: friend code + username -->
-                        <div class="anipace-card" style="margin-bottom: 0; padding: 18px;">
-                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                                <img id="my-lounge-avatar" src="https://api.dicebear.com/7.x/adventurer/svg?seed=me" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
-                                <div>
-                                    <h3 id="my-lounge-name" style="margin: 0; font-size: 14px; color: var(--text-color);">You</h3>
-                                    <p id="my-lounge-username" style="margin: 0; font-size: 11px; color: var(--text-secondary);">No username yet — set one so friends can find you</p>
-                                </div>
-                            </div>
-                            <p style="font-size: 11px; color: var(--text-secondary); margin: 0 0 6px;">My Friend Code — share it so friends can add you:</p>
-                            <div style="display: flex; gap: 8px; margin-bottom: 14px;">
-                                <input type="text" id="user-share-code" readonly style="font-size: 15px; font-weight: 700; letter-spacing: 2px; padding: 8px; background-color: rgba(0,0,0,0.3); border: 1px solid var(--border-light); border-radius: 6px; color: var(--text-color); flex-grow: 1; text-align: center;">
-                                <button id="copy-share-code-btn" class="add-btn manual-add-btn" style="padding: 0 15px; font-size: 12px; height: auto; margin: 0;">Copy</button>
-                            </div>
-                            <p style="font-size: 11px; color: var(--text-secondary); margin: 0 0 6px;">My Username — friends can also find you by name:</p>
-                            <div style="display: flex; gap: 8px;">
-                                <input type="text" id="my-username-input" placeholder="e.g. rio_watches" maxlength="20" style="font-size: 12px; padding: 8px; background-color: rgba(0,0,0,0.3); border: 1px solid var(--border-light); border-radius: 6px; color: var(--text-color); flex-grow: 1; text-align: center;">
-                                <button id="save-username-btn" class="add-btn" style="padding: 0 15px; font-size: 12px; height: auto; margin: 0;">Save</button>
-                            </div>
-                            <p style="font-size: 10px; color: var(--text-secondary); margin: 6px 0 0;">3–20 characters: lowercase letters, numbers or _ only.</p>
-                            <details style="margin-top: 10px;">
-                                <summary style="font-size: 11px; color: var(--text-secondary); cursor: pointer;">Full ID (old long code)</summary>
-                                <input type="text" id="user-full-id" readonly style="font-size: 10px; padding: 6px; background-color: rgba(0,0,0,0.3); border: 1px solid var(--border-light); border-radius: 6px; color: var(--text-secondary); width: 100%; margin-top: 6px; box-sizing: border-box; text-align: center;">
-                            </details>
-                        </div>
-
-                        <!-- Friends Hub: Friends / Requests / Add -->
-                        <div class="anipace-card" style="margin-bottom: 0; padding: 18px; flex-grow: 1;">
-                            <div class="friends-subtabs">
-                                <button class="friends-subtab-btn active" data-ftab="friends">👥 Friends</button>
-                                <button class="friends-subtab-btn" data-ftab="requests">📩 Requests <span id="requests-count-badge" class="req-badge" style="display: none;">0</span></button>
-                                <button class="friends-subtab-btn" data-ftab="add">➕ Add</button>
-                            </div>
-
-                            <div id="ftab-friends">
-                                <div id="my-friends-list" style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
-                                    <p class="empty-state-message" style="padding: 10px; font-size: 12px;">No friends added yet. Add one from the ➕ Add tab!</p>
-                                </div>
-                            </div>
-
-                            <div id="ftab-requests" class="hidden">
-                                <h4 style="margin: 14px 0 0; font-size: 12px; color: var(--primary-color);">Incoming</h4>
-                                <div id="incoming-requests-list" style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
-                                    <p class="empty-state-message" style="padding: 10px; font-size: 12px;">No incoming requests.</p>
-                                </div>
-                                <h4 style="margin: 16px 0 0; font-size: 12px; color: var(--primary-color);">Sent</h4>
-                                <div id="sent-requests-list" style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
-                                    <p class="empty-state-message" style="padding: 10px; font-size: 12px;">No sent requests waiting.</p>
-                                </div>
-                            </div>
-
-                            <div id="ftab-add" class="hidden">
-                                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
-                                    <input type="text" id="friend-search-input" placeholder="@username, friend code, or full ID" style="font-size: 12px; padding: 10px; background-color: rgba(0,0,0,0.3); border: 1px solid var(--border-light); border-radius: 6px; color: var(--text-color); text-align: center;">
-                                    <button id="search-friend-btn" class="add-btn" style="padding: 8px; font-size: 12px; height: auto; margin: 0; width: 100%;">Search</button>
-                                </div>
-                                <div id="friend-search-result" style="margin-top: 10px;">
-                                    <p class="empty-state-message" style="padding: 10px; font-size: 12px;">Search for a friend to see their profile here.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-<!-- Right Pane: Direct Message (DM) Window -->
-                    <div id="lounge-right-pane" style="display: flex; flex-direction: column; height: 100%; min-height: 450px;">
-                        <div class="anipace-card" style="display: flex; flex-direction: column; flex-grow: 1; height: 100%; padding: 20px; margin-bottom: 0; min-height: 450px; position: relative;">
-
-                            <!-- DM Header -->
-                            <div id="dm-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; margin-bottom: 12px;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <button id="lounge-chat-back-btn" class="add-btn manual-add-btn" style="padding: 4px 10px; font-size: 11px; height: auto; margin: 0; display: none;">← Back</button>
-                                    <div style="position: relative;">
-                                        <img id="dm-friend-avatar" src="https://via.placeholder.com/35" style="width: 35px; height: 35px; border-radius: 50%; object-fit: cover;">
-                                        <span id="dm-friend-status-dot" style="position: absolute; bottom: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background-color: var(--text-secondary); border: 1.5px solid var(--surface-color);"></span>
-                                    </div>
-                                    <div>
-                                        <h4 id="dm-friend-name" style="margin: 0; font-size: 14px; color: var(--text-color);">No Active Chat</h4>
-                                        <span id="dm-friend-status-text" style="font-size: 11px; color: var(--text-secondary);">Select a friend to message</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- DM Messages Container -->
-                            <div id="dm-messages-container" style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px; max-height: 350px; min-height: 250px; background: rgba(0,0,0,0.15); border-radius: 10px; border: 1px solid rgba(255,255,255,0.02); margin-bottom: 12px;">
-                                <p class="empty-state-message" style="margin: auto; font-size: 12px;">No active chat session selected.</p>
-                            </div>
-
-                            <!-- DM Input & Actions -->
-                            <div id="dm-input-area" class="hidden" style="display: flex; flex-direction: column; gap: 8px;">
-                                <div style="display: flex; gap: 8px; position: relative;">
-                                    <input type="text" id="dm-message-input" placeholder="Type a message..." style="flex-grow: 1; padding: 10px; background-color: rgba(0,0,0,0.3); border: 1px solid var(--border-light); border-radius: 8px; color: var(--text-color); font-size: 13px; outline: none;">
-
-                                    <!-- Emoji Picker Trigger -->
-                                    <button id="emoji-picker-btn" class="add-btn manual-add-btn" style="padding: 0 10px; margin: 0; height: auto; font-size: 16px;">😊</button>
-
-                                    <!-- Send Button -->
-                                    <button id="send-dm-btn" class="add-btn" style="padding: 0 15px; font-size: 13px; height: auto; margin: 0;">Send</button>
-
-                                    <!-- Native Floating Emoji Picker Popup -->
-                                    <div id="emoji-picker-popup" class="hidden" style="position: absolute; bottom: 45px; right: 60px; background-color: var(--surface-color); border: 1px solid var(--border-light); border-radius: 8px; padding: 10px; width: 200px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 100; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; justify-items: center; align-items: center;">
-                                        <!-- Emojis dynamically loaded -->
-                                    </div>
-                                </div>
-                                <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <button id="share-anime-embed-btn" class="add-btn manual-add-btn" style="padding: 4px 8px; font-size: 11px; height: auto; margin: 0;">🎬 Share Anime Card</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <button class="lounge-tab-btn active" data-tab="leaderboard">🏆 Global Leaderboard</button>
+                <button class="lounge-tab-btn" data-tab="lounge-tools">⚡ Tools</button>
             </div>
 
             <!-- Leaderboard Tab Content -->
-            <div id="lounge-leaderboard-tab" class="lounge-tab-content hidden">
+            <div id="lounge-leaderboard-tab" class="lounge-tab-content">
                 <div class="anipace-card" style="padding: 20px;">
                     <h3 style="margin-top:0; margin-bottom: 15px; color: var(--primary-color);">🏆 Global Otaku Leaderboard</h3>
                     <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 13px;">Compete with challenge participants worldwide. Ranks are based on level achievements and total earned XP!</p>
@@ -610,7 +492,6 @@
                                     <th style="padding: 10px 8px; text-align: center;">Total XP</th>
                                     <th style="padding: 10px 8px; text-align: center;">Anime Watched</th>
                                     <th style="padding: 10px 8px; text-align: center;">Dynamic Title</th>
-                                    <th style="padding: 10px 8px; text-align: center;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="leaderboard-table-body">
@@ -621,10 +502,10 @@
                 </div>
             </div>
 
-            <!-- Lounge Tools Tab Content -->
+            <!-- Tools Tab Content -->
             <div id="lounge-tools-tab" class="lounge-tab-content hidden">
                 <div class="anipace-card" style="padding: 20px;">
-                    <h3 style="margin-top:0; margin-bottom: 10px; color: var(--primary-color);">⚡ Lounge Smart Binge Planner</h3>
+                    <h3 style="margin-top:0; margin-bottom: 10px; color: var(--primary-color);">⚡ Smart Binge Planner</h3>
                     <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 13px;">Have a precise amount of free time? Input your available minutes, and the planner will calculate exactly how many series or films fit from your saved <strong>backlog</strong> list!</p>
 
                     <div style="background-color: rgba(0,0,0,0.15); padding: 20px; border-radius: 12px; border: 1px solid var(--border-light); max-width: 500px; margin: 0 auto;">
@@ -645,56 +526,6 @@
             </div>
         </div>
     </main>
-
-    <!-- Modal Dialog: Share Anime Selection List -->
-    <div id="share-anime-modal" class="modal hidden">
-        <div class="modal-content" style="max-width: 500px;">
-            <span class="close-btn" aria-label="Close modal" id="close-share-anime-modal">&times;</span>
-            <h2>Select Anime to Share</h2>
-            <p style="color: var(--text-secondary); font-size: 12px; margin-bottom: 15px;">Select any anime from your logged list or backlog to share directly into your active chat.</p>
-            <div id="share-anime-list-container" style="display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto; background-color: rgba(0,0,0,0.15); padding: 10px; border-radius: 10px; border: 1px solid var(--border-light);">
-                <!-- Anime options mapped dynamically -->
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Dialog: Otaku Compatibility & Comparison Side Drawer -->
-    <div id="comparison-drawer" class="modal hidden">
-        <div class="modal-content" style="max-width: 600px; padding: 25px; border-radius: 16px;">
-            <span class="close-btn" aria-label="Close modal" id="close-comparison-drawer">&times;</span>
-            <div style="text-align: center; margin-bottom: 20px;">
-                <h2 style="color: var(--primary-color); margin-bottom: 4px;">🤝 Otaku Compatibility</h2>
-                <p style="color: var(--text-secondary); font-size: 12px; margin: 0;">Compare completed watchlists, backlogs, and scores with your friends!</p>
-            </div>
-
-            <!-- Compatibility Score Indicator -->
-            <div style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-light); border-radius: 12px; padding: 15px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-around;">
-                <div style="text-align: center;">
-                    <div id="compare-user-avatar-container" style="display: flex; align-items: center; gap: 8px;">
-                        <img id="compare-my-avatar" src="https://via.placeholder.com/40" style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--success-color);">
-                        <span style="font-size: 14px; font-weight: bold;">VS</span>
-                        <img id="compare-friend-avatar" src="https://via.placeholder.com/40" style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--primary-color);">
-                    </div>
-                </div>
-                <div style="text-align: center;">
-                    <span style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: bold; display: block; margin-bottom: 2px;">Compatibility</span>
-                    <span id="compare-compatibility-score" style="font-size: 28px; font-weight: 800; color: var(--primary-color); text-shadow: 0 0 10px rgba(255,193,7,0.3);">--%</span>
-                </div>
-            </div>
-
-            <!-- Comparison Tabs -->
-            <div class="schedule-day-tabs" style="margin-bottom: 15px;">
-                <button class="compare-tab-btn active" data-tab="mutual">Shared List</button>
-                <button class="compare-tab-btn" data-tab="unique-them">Unique to Them</button>
-                <button class="compare-tab-btn" data-tab="unique-me">Unique to Me</button>
-            </div>
-
-            <!-- List Outputs -->
-            <div id="compare-list-container" style="max-height: 250px; overflow-y: auto; background-color: rgba(0,0,0,0.15); padding: 12px; border-radius: 10px; border: 1px solid var(--border-light); display: flex; flex-direction: column; gap: 8px;">
-                <!-- Filled dynamically -->
-            </div>
-        </div>
-    </div>
 
     <div id="music-player-bar" class="music-player-bar" hidden>
         <img id="music-player-thumb" class="music-player-thumb" alt="" hidden>
