@@ -18,8 +18,8 @@
      through to the network, untouched.
    ============================================================ */
 
-const SHELL_CACHE = 'aniclipse-og-shell-v9';
-const IMAGE_CACHE = 'aniclipse-og-images-v9';
+const SHELL_CACHE = 'aniclipse-og-shell-v10';
+const IMAGE_CACHE = 'aniclipse-og-images-v10';
 const KNOWN_CACHES = [SHELL_CACHE, IMAGE_CACHE];
 const IMAGE_CACHE_MAX = 60;
 

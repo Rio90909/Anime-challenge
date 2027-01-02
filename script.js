@@ -6,6 +6,19 @@ let firebaseUser = null;
 const STORAGE_KEY = 'animeDashboard_v6_combined';
 const ANIPACE_STORAGE_KEY = 'anipace_separate_data';
 const API_URL = ''; // outside APIs removed — own API later
+// Outside APIs removed (Rio, 2027-01-02): purge old API-result caches
+// on every boot so stale Discover/Music/Search anime can never
+// repopulate screens. Saved list/guest/Firebase keys are untouched.
+const OLD_API_CACHE_KEYS = [
+    'aniclipse_discover_cache_v3',
+    'aniclipse_themes_cache_v1',
+    'aniclipse_stats_cache_v1',
+    'aniclipse_characters_cache_v1',
+    'aniclipse_recs_cache_v1',
+    'aniclipse_music_cache_v1',
+    'aniclipse_pagesongs_cache_v1'
+];
+try { OLD_API_CACHE_KEYS.forEach(k => localStorage.removeItem(k)); } catch (_) {}
 const TIME_PER_EPISODE = 24;
 
 // Leaderboard listener state (hoisted for navigation cleanup)
@@ -2351,43 +2364,19 @@ function initScheduleScreen() {
         }
     }
 
-    // Save cache to localStorage
+    // Discover cache disabled: outside APIs removed, so no saved
+    // feed may repopulate Discover. In-memory caches start empty
+    // and the stub API renders blank/no-results.
     function saveDiscoverCache() {
-        discoverCacheTimestamp = Date.now();
-        const payload = {
-            timestamp: discoverCacheTimestamp,
-            upcoming: upcomingDataCache,
-            trends: trendDataCache
-        };
-        try {
-            localStorage.setItem('aniclipse_discover_cache_v3', JSON.stringify(payload));
-        } catch (e) {
-            // Cache is best-effort: quota-full storage must never
-            // turn a successful fetch into a feed error.
-            console.warn('Discover cache not saved (storage full?)', e);
-        }
-        updateDiscoverLastUpdatedText(discoverCacheTimestamp);
+        discoverCacheTimestamp = null;
+        try { localStorage.removeItem('aniclipse_discover_cache_v3'); } catch (_) {}
+        updateDiscoverLastUpdatedText(null);
     }
-
-    // Load cache on init
-    const cachedData = localStorage.getItem('aniclipse_discover_cache_v3');
-    if (cachedData) {
-        try {
-            const parsed = JSON.parse(cachedData);
-            if (parsed) {
-                if (parsed.upcoming && typeof parsed.upcoming === 'object' && !Array.isArray(parsed.upcoming)) {
-                    upcomingDataCache = parsed.upcoming;
-                }
-                if (parsed.trends && typeof parsed.trends === 'object' && !Array.isArray(parsed.trends)) {
-                    trendDataCache = parsed.trends;
-                }
-                discoverCacheTimestamp = parsed.timestamp;
-                updateDiscoverLastUpdatedText(discoverCacheTimestamp);
-            }
-        } catch (e) {
-            console.error("Failed to parse discover cache", e);
-        }
-    }
+    trendDataCache = {};
+    upcomingDataCache = {};
+    discoverCacheTimestamp = null;
+    try { localStorage.removeItem('aniclipse_discover_cache_v3'); } catch (_) {}
+    updateDiscoverLastUpdatedText(null);
 
     function loadDiscoverCategories() {
         const genreContainer = document.getElementById('discover-genre-tags');
@@ -4185,22 +4174,9 @@ query ($id: [Int!]) {
 
 const themesInFlight = new Set();
 
-function themesLoadCache() {
-    try {
-        const raw = localStorage.getItem(THEMES_CACHE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return (parsed && typeof parsed === 'object') ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
+function themesLoadCache() { return {}; } // old API cache disabled
 
-function themesSaveCache(cache) {
-    try {
-        localStorage.setItem(THEMES_CACHE_KEY, JSON.stringify(cache));
-    } catch (e) { /* storage unavailable — the feature degrades silently */ }
-}
+function themesSaveCache(cache) { try { localStorage.removeItem(THEMES_CACHE_KEY); } catch (_) {} } // old API cache disabled
 
 function themesEscapeHtml(text) {
     return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -4765,22 +4741,9 @@ query ($id: Int) {
 
 const scoredistInFlight = new Set();
 
-function scoredistLoadCache() {
-    try {
-        const raw = localStorage.getItem(SCOREDIST_CACHE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return (parsed && typeof parsed === 'object') ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
+function scoredistLoadCache() { return {}; } // old API cache disabled
 
-function scoredistSaveCache(cache) {
-    try {
-        localStorage.setItem(SCOREDIST_CACHE_KEY, JSON.stringify(cache));
-    } catch (e) { /* storage unavailable — the feature degrades silently */ }
-}
+function scoredistSaveCache(cache) { try { localStorage.removeItem(SCOREDIST_CACHE_KEY); } catch (_) {} } // old API cache disabled
 
 // Average on AniList's 0–100 scale: the fetched value first,
 // then the normalized object's own fields (averageRating is
@@ -4878,22 +4841,9 @@ query ($id: Int) {
 
 const castInFlight = new Set();
 
-function castLoadCache() {
-    try {
-        const raw = localStorage.getItem(CAST_CACHE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return (parsed && typeof parsed === 'object') ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
+function castLoadCache() { return {}; } // old API cache disabled
 
-function castSaveCache(cache) {
-    try {
-        localStorage.setItem(CAST_CACHE_KEY, JSON.stringify(cache));
-    } catch (e) { /* storage unavailable — the feature degrades silently */ }
-}
+function castSaveCache(cache) { try { localStorage.removeItem(CAST_CACHE_KEY); } catch (_) {} } // old API cache disabled
 
 // Chip bucket for an AniList CharacterRole: MAIN gets the
 // gradient chip; SUPPORTING and BACKGROUND share the glass
@@ -5060,22 +5010,9 @@ const recsInFlight = new Set();
 // object (and object shape) a Discover add would use.
 const recsMediaById = new Map();
 
-function recsLoadCache() {
-    try {
-        const raw = localStorage.getItem(RECS_CACHE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return (parsed && typeof parsed === 'object') ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
+function recsLoadCache() { return {}; } // old API cache disabled
 
-function recsSaveCache(cache) {
-    try {
-        localStorage.setItem(RECS_CACHE_KEY, JSON.stringify(cache));
-    } catch (e) { /* storage unavailable — the feature degrades silently */ }
-}
+function recsSaveCache(cache) { try { localStorage.removeItem(RECS_CACHE_KEY); } catch (_) {} } // old API cache disabled
 
 // Genre names of a normalized/stored anime, tolerant of both
 // [{ name }] objects and plain strings.
@@ -6442,22 +6379,9 @@ query ($ids: [Int]) {
 
 // ---------- cache (same pattern as the themes cache) ----------
 
-function musicLoadCache() {
-    try {
-        const raw = localStorage.getItem(MUSIC_CACHE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return (parsed && typeof parsed === 'object') ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
+function musicLoadCache() { return {}; } // old API cache disabled
 
-function musicSaveCache(cache) {
-    try {
-        localStorage.setItem(MUSIC_CACHE_KEY, JSON.stringify(cache));
-    } catch (e) { /* storage unavailable — the feature degrades silently */ }
-}
+function musicSaveCache(cache) { try { localStorage.removeItem(MUSIC_CACHE_KEY); } catch (_) {} } // old API cache disabled
 
 // Returns the cached track array for a key, or null on a
 // miss / expired entry. An empty array is a valid hit (the
@@ -7461,22 +7385,9 @@ const pageSongsInFlight = new Set();
 
 // ---------- cache (same pattern as the other caches) ----------
 
-function pageSongsLoadCache() {
-    try {
-        const raw = localStorage.getItem(PAGESONGS_CACHE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return (parsed && typeof parsed === 'object') ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
+function pageSongsLoadCache() { return {}; } // old API cache disabled
 
-function pageSongsSaveCache(cache) {
-    try {
-        localStorage.setItem(PAGESONGS_CACHE_KEY, JSON.stringify(cache));
-    } catch (e) { /* storage unavailable — the feature degrades silently */ }
-}
+function pageSongsSaveCache(cache) { try { localStorage.removeItem(PAGESONGS_CACHE_KEY); } catch (_) {} } // old API cache disabled
 
 // The cached track array for a key, or null on a miss /
 // expired entry. An empty array is a valid hit (the anime
