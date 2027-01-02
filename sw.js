@@ -2,7 +2,7 @@
    Network-first app shell so a new deploy shows immediately;
    cache is only an offline fallback. Only same-origin GET
    requests are handled; Firebase calls pass through untouched. */
-const SHELL_CACHE = 'aniclipse-clean-shell-v7';
+const SHELL_CACHE = 'aniclipse-og-shell-v8';
 const SHELL_FILES = ['./', './index.html', './styles.css', './script.js', './manifest.json', './favicon.png'];
 const SHELL_PATHS = ['/', '/index.html', '/styles.css', '/script.js', '/manifest.json', '/favicon.png'];
 

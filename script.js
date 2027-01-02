@@ -35,6 +35,7 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 let toastTimer = null;
+function setSyncStatus(t){const a=$('sync-status');if(a)a.textContent=t;const b=$('rank-badge');if(b)b.textContent=t;}
 function toast(msg, isError) {
   const el = $('toast');
   el.textContent = msg;
@@ -125,7 +126,7 @@ function showScreen(name) {
   if (name === 'leaderboard') loadLeaderboard();
   window.scrollTo({ top: 0 });
 }
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showScreen(t.dataset.screen)));
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { showScreen(t.dataset.screen); document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t)); if (t.dataset.filterJump) { $('list-filter').value = t.dataset.filterJump; renderList(); } else if (t.dataset.screen==='list') { $('list-filter').value='all'; renderList(); } }));
 document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => showScreen(b.dataset.goto)));
 $('settings-btn').addEventListener('click', () => showScreen('settings'));
 
@@ -255,7 +256,7 @@ $('install-btn').addEventListener('click', () => {
 
 /* ---------- Firebase (only external service) ---------- */
 function setAuthUI(user) {
-  $('sync-status').textContent = user ? 'Account Synced ☁️' : 'Guest Mode (Local Only)';
+  setSyncStatus(user ? 'Account Synced ☁️' : 'Guest Mode (Local Only)');
   $('auth-form').classList.toggle('hidden', !!user);
   $('account-box').classList.toggle('hidden', !user);
   if (user) {
@@ -312,7 +313,7 @@ function initFirebase() {
       }
     }).catch(err => {
       console.error('Firebase read error:', err);
-      $('sync-status').textContent = 'Sync unavailable — local list safe';
+      setSyncStatus('Sync unavailable — local list safe');
       renderList();
     });
   });

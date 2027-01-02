@@ -14,28 +14,30 @@
 <meta property="og:image" content="https://www.aniclipse.online/favicon.png">
 <meta property="og:url" content="https://www.aniclipse.online/">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=og-restore-2">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><span class="logo">A</span><div><h1>Aniclipse</h1><p id="sync-status">Guest Mode (Local Only)</p></div></div>
-  <button id="settings-btn" class="ghost-btn" type="button">⚙️ Settings</button>
+<header role="banner">
+  <h1 id="main-title"><span id="header-title">Aniclipse</span></h1>
 </header>
-
-<nav class="tabs" aria-label="Main">
-  <button type="button" class="tab active" data-screen="list">📚 My List</button>
-  <button type="button" class="tab" data-screen="discover">🔍 Discover</button>
+<div style="text-align:center"><div id="rank-badge" class="rank-badge">Guest Mode (Local Only)</div></div>
+<p id="sync-status" class="sync-line">Guest Mode (Local Only)</p>
+<nav class="top-bar" role="navigation" aria-label="Main navigation">
+  <button type="button" class="tab active" data-screen="list">📅 Challenge Dashboard</button>
+  <button type="button" class="tab" data-screen="list" data-filter-jump="backlog">📚 My Anime Backlog</button>
+  <button type="button" class="tab" data-screen="discover">🔍 Discover &amp; Trends</button>
   <button type="button" class="tab" data-screen="music">🎵 Music</button>
   <button type="button" class="tab" data-screen="leaderboard">🏆 Leaderboard</button>
+  <button id="settings-btn" type="button">⚙️ Settings</button>
 </nav>
 
-<main>
+<main class="container">
   <section id="screen-list" class="screen">
-    <div class="stats">
-      <div class="stat"><strong id="stat-total">0</strong><span>Anime in your list</span></div>
-      <div class="stat"><strong id="stat-backlog">0</strong><span>Backlog</span></div>
-      <div class="stat"><strong id="stat-episodes">0</strong><span>Episodes logged</span></div>
-      <div class="stat"><strong id="stat-xp">0</strong><span>XP</span></div>
+    <div class="stats-bar">
+      <div class="stat-card"><h3>Anime in your list</h3><div class="stat-value" id="stat-total">0</div></div>
+      <div class="stat-card"><h3>Backlog</h3><div class="stat-value" id="stat-backlog">0</div></div>
+      <div class="stat-card"><h3>Episodes logged</h3><div class="stat-value" id="stat-episodes">0</div></div>
+      <div class="stat-card"><h3>XP</h3><div class="stat-value" id="stat-xp">0</div></div>
     </div>
     <div class="toolbar">
       <input id="list-search" type="search" placeholder="Search your list…" aria-label="Search your list">
@@ -46,7 +48,7 @@
       </select>
     </div>
     <div class="row">
-      <button id="add-anime-btn" class="primary-btn" type="button">➕ Add Anime</button>
+      <button id="add-anime-btn" class="add-btn" type="button">➕ Add Anime</button>
     </div>
     <div id="add-anime-panel" class="card hidden">
       <h3>Add Anime</h3>
@@ -54,7 +56,7 @@
       <div id="add-results" class="empty"><p>Start typing to search. Results will appear here when our own Aniclipse API is connected — blank for now, no outside API is used.</p></div>
       <form id="manual-add-form" class="add-row">
         <input id="manual-title" type="text" maxlength="200" placeholder="Or add anime title manually…" aria-label="Anime title">
-        <button class="primary-btn" type="submit">Add Manually</button>
+        <button class="add-btn" type="submit">Add Manually</button>
       </form>
     </div>
     <p class="hint">Your saved list is preserved exactly. Posters, search and detail pages return with our own Aniclipse API in the redesign — no outside APIs are used now.</p>
@@ -72,7 +74,7 @@
       <p>Outside anime APIs were removed for a clean rebuild. Search, trending, seasons, trailers, where-to-watch and characters will return from our own Aniclipse database API in the redesign.</p>
       <input id="discover-search" type="search" placeholder="Search anime…" aria-label="Search anime">
       <div id="discover-results" class="empty"><p>No results yet — blank until our own API is connected.</p></div>
-      <button class="primary-btn" type="button" data-goto="list">Go to My List</button>
+      <button class="add-btn" type="button" data-goto="list">Go to My List</button>
     </div>
   </section>
 
@@ -83,7 +85,7 @@
       <p>Old song APIs and dead file links were removed. OP/ED songs will return from our own database, playable where a verified link exists and honest “unavailable” where it does not.</p>
       <input id="music-search" type="search" placeholder="Search songs…" aria-label="Search songs">
       <div id="music-results" class="empty"><p>No songs yet — blank until our own API is connected.</p></div>
-      <button class="primary-btn" type="button" data-goto="list">Go to My List</button>
+      <button class="add-btn" type="button" data-goto="list">Go to My List</button>
     </div>
   </section>
 
@@ -103,8 +105,8 @@
         <input id="auth-email" type="email" placeholder="Email" autocomplete="email" aria-label="Email">
         <input id="auth-password" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
         <div class="row">
-          <button id="login-btn" class="primary-btn" type="button">Sign In</button>
-          <button id="register-btn" class="ghost-btn" type="button">Register</button>
+          <button id="login-btn" class="add-btn" type="button">Sign In</button>
+          <button id="register-btn" class="manual-add-btn" type="button">Register</button>
         </div>
       </div>
       <div id="account-box" class="hidden">
@@ -117,8 +119,8 @@
       <h3>💾 Backup Your Anime List</h3>
       <p class="muted">Download a copy of your full list and progress. Keep it safe — this is your copy before any future account changes.</p>
       <div class="row">
-        <button id="export-btn" class="primary-btn" type="button">⬇️ Export / Backup</button>
-        <button id="import-btn" class="ghost-btn" type="button">⬆️ Import / Restore</button>
+        <button id="export-btn" class="add-btn" type="button">⬇️ Export / Backup</button>
+        <button id="import-btn" class="manual-add-btn" type="button">⬆️ Import / Restore</button>
         <input id="import-file" type="file" accept="application/json,.json" class="hidden" aria-label="Import backup file">
       </div>
       <p class="muted" id="backup-status"></p>
@@ -137,6 +139,6 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-<script src="script.js"></script>
+<script src="script.js?v=og-restore-2"></script>
 </body>
 </html>
